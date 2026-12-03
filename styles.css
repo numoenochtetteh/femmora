@@ -62,7 +62,7 @@
   .header-tools { margin-left: auto; display: flex; align-items: center; gap: 11px; }
   .currency-label { font-size: 13px; letter-spacing: .05em; margin-right: 14px; white-space: nowrap; }
   .bag-button { position: relative; }
-  .bag-count { position: absolute; right: 0; bottom: 1px; display: grid; place-items: center; font-size: 11px; background: var(--ink); color: white; border-radius: 50%; min-width: 15px; height: 15px; padding: 2px; }
+  .bag-count { position: absolute; right: 0; bottom: 3px; display: grid; place-items: center; font-size: 10px; line-height: 1; background: var(--ink); color: white; border-radius: 50%; min-width: 15px; height: 15px; padding: 0 3px; }
   .mobile-menu-toggle, .mobile-nav { display: none; }
   .is-home .site-header { position: absolute; inset: 0 0 auto; background: transparent; color: white; border: 0; }
   .is-home .header-logo { filter: brightness(0) invert(1); }
