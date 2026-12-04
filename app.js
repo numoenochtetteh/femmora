@@ -1,5 +1,5 @@
 import { products, sizes, categories } from './catalog.js';
-import { campaign, drops, campaignStatus, countdownParts, dropStatus, offerFor, priceFor } from './campaigns.js';
+import { campaign, campaignStatus, countdownParts, offerFor, priceFor } from './campaigns.js';
 import { createDiscovery } from './discovery.js';
 import { favouritesStorageKey, readFavourites, writeFavourites } from './favourites.js';
 
@@ -107,12 +107,7 @@ function renderHeader() {
   renderOfferBar();
   const current = route().name;
   const count = cartCount();
-  const nav = [
-    ['Home', '#/', 'home'], ['Shop', '#/shop', 'shop'],
-    ...(campaignStatus() !== 'ended' ? [['Sale', '#/promotions', 'promotions']] : []),
-    ...(drops.some((drop) => dropStatus(drop) === 'upcoming') ? [['Coming soon', '#/drops', 'drops']] : []),
-    ['FAQ', '#/faq', 'faq'],
-  ];
+  const nav = [['Home', '#/', 'home'], ['Shop', '#/shop', 'shop'], ['Sale', '#/promotions', 'promotions'], ['Coming soon', '#/drops', 'drops'], ['FAQ', '#/faq', 'faq']];
   const links = nav.map(([label, url, name]) => `<a href="${url}" ${current === name ? 'class="active" aria-current="page"' : ''}>${label}</a>`).join('');
   $('#header').innerHTML = `
     <a class="header-logo" href="#/" aria-label="FEMMORA home">${brandMark()}</a>
@@ -141,15 +136,14 @@ function closeMenu({ restoreFocus = false } = {}) {
 }
 
 function renderFooter() {
-  const hasUpcoming = drops.some((drop) => dropStatus(drop) === 'upcoming');
   $('#footer').innerHTML = `
     <div class="footer-content">
-      <div class="footer-note"><span class="overline muted">Stay in touch</span><h2>New from FEMMORA</h2><p>Follow new releases and see the latest styles.</p><button class="text-link footer-signup-button" data-action="notify">Preview email updates</button><a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">Follow FEMMORA on Instagram</a></div>
-      <nav class="footer-links" aria-label="Explore"><span class="overline">Explore</span><a href="#/shop">Shop the collection</a><a href="#/favourites">Your favourites</a>${campaignStatus() !== 'ended' ? '<a href="#/promotions">Shop the sale</a>' : ''}${hasUpcoming ? '<a href="#/drops">Coming soon</a><a href="#/reserve">Reserve styles</a>' : ''}<a href="#/cart">Your bag</a></nav>
-      <nav class="footer-links" aria-label="Customer care"><span class="overline">Customer care</span><a href="#/faq?section=sizing">Sizing & fit</a><a href="#/faq?section=delivery">Delivery</a><a href="#/faq?section=returns">Returns & exchanges</a><a href="#/faq?section=contact">Contact FEMMORA</a></nav>
+      <div class="footer-note"><span class="overline muted">Stay in touch</span><h2>Get new drop updates.</h2><p>New styles, release dates and offers from FEMMORA.</p><button class="text-link footer-signup-button" data-action="notify">Preview email signup ↗</button><a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">Follow @femmora_gh ↗</a></div>
+      <nav class="footer-links" aria-label="Explore"><span class="overline">Explore</span><a href="#/shop">Shop the collection</a><a href="#/favourites">Your favourites</a><a href="#/promotions">Shop sale</a><a href="#/drops">Coming soon</a><a href="#/reserve">Reserve styles</a><a href="#/faq">FAQ & customer care</a><a href="#/cart">Your bag</a></nav>
+      <nav class="footer-links" aria-label="Find us"><span class="overline">Find us</span><a href="${instagram}" target="_blank" rel="noopener noreferrer">Instagram ↗</a><span>Accra, Ghana · GHS ₵</span></nav>
     </div>
     <div class="footer-brand" aria-hidden="true">${brandMark()}</div>
-    <div class="footer-bottom"><span>© ${new Date().getFullYear()} FEMMORA · Accra, Ghana</span><span>Store concept · Prices and availability to be confirmed.</span></div>`;
+    <div class="footer-bottom"><span>© ${new Date().getFullYear()} FEMMORA</span><span>Collection preview · Details and prices to be confirmed.</span></div>`;
 }
 
 function renderHome() {
@@ -160,10 +154,10 @@ function renderHome() {
       <div class="entrance-center">
         <p class="hero-eyebrow">Women’s clothing</p>
         <h1 id="hero-heading">Your next<br>favourite outfit</h1>
-        <p class="hero-description">Dresses, tops, bottoms &amp; matching sets.</p>
-        <div class="hero-actions"><a class="btn hero-shop" href="#/shop">Shop the collection</a></div>
+        <p class="hero-description">Dresses, tops, bottoms &amp; matching sets.<br>For everyday plans and nights out.</p>
+        <div class="hero-actions"><a class="btn hero-shop" href="#/shop">Shop the collection ${icon('arrow')}</a></div>
       </div>
-      <div class="entrance-bottom"><button class="hero-discover" data-action="home-discover" aria-label="Explore clothing categories">Explore the collection</button></div>
+      <div class="entrance-bottom"><button class="hero-discover" data-action="home-discover" aria-label="Explore clothing categories">Explore the collection ${icon('arrow')}</button></div>
     </section>${discovery.homeSections()}`;
   discovery.mountCarousels();
   const video = $('#entrance-film');
