@@ -61,10 +61,10 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
       '<div class="offer-stamp"><strong>' + (ended ? 'Offer' : campaign.percentOff + '%') + '</strong><span>' + (ended ? 'ended' : active ? 'off' : 'coming soon') + '</span></div></div></section>';
   }
 
-  function dropCard(drop, index) {
+  function dropCard(drop, index, total = drops.length) {
     const product = getProduct(drop.productIds[0]);
     const upcoming = dropStatus(drop) === 'upcoming';
-    return '<article class="drop-card" role="group" aria-roledescription="slide" aria-label="' + (index + 1) + ' of ' + drops.length + ': ' + escape(drop.name) + '"><div class="drop-art"><span class="drop-number">DROP ' + drop.number + '</span><img src="' + asset(product) + '" alt="' + escape(product.name) + ' from the ' + escape(drop.name) + ' preview collection" width="800" height="1000" loading="lazy" />' +
+    return '<article class="drop-card" role="group" aria-roledescription="slide" aria-label="' + (index + 1) + ' of ' + total + ': ' + escape(drop.name) + '"><div class="drop-art"><img src="' + asset(product) + '" alt="' + escape(product.name) + ' from the ' + escape(drop.name) + ' preview collection" width="800" height="1000" loading="lazy" />' +
       '<span class="drop-image-tag">' + (upcoming ? 'Coming soon' : 'Release preview') + '</span></div>' +
       '<div class="drop-card-copy"><p class="drop-date">Release · ' + releaseDate(drop) + '</p><h3>' + escape(drop.name) + '</h3><p>' + escape(drop.tagline) + '</p>' +
       '<div class="drop-card-actions"><a class="text-link" href="#/reserve?drop=' + drop.id + '">View collection' + icon('arrowup') + '</a><button class="drop-notify" data-action="notify" data-drop="' + drop.id + '" aria-label="Preview notifications for ' + escape(drop.name) + '">' + icon('bell') + '<span>Notify me</span></button></div></div></article>';
@@ -72,26 +72,26 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
 
   function categorySection() {
     const categories = [
-      { name: 'Tops', productId: 'gingham-halter', caption: 'The outfit starts here.' },
-      { name: 'Sets', productId: 'gingham-coord', caption: 'A match made easy.' },
-      { name: 'Bottoms', productId: 'washed-denim-shorts', caption: 'Build your everyday look.' },
-      { name: 'Dresses', productId: 'polka-dot-dress', caption: 'One piece. All your plans.' },
+      { name: 'Tops', productId: 'gingham-halter' },
+      { name: 'Sets', productId: 'gingham-coord' },
+      { name: 'Bottoms', productId: 'washed-denim-shorts' },
+      { name: 'Dresses', productId: 'polka-dot-dress' },
     ];
-    return '<section class="home-categories" aria-labelledby="category-heading"><div class="home-section-heading"><div><p class="overline">The FEMMORA collection</p><h2 id="category-heading">Shop by category.</h2></div><a class="text-link" href="#/shop">Shop all clothing ' + icon('arrowup') + '</a></div>' +
+    return '<section class="home-categories" aria-labelledby="category-heading"><div class="home-section-heading"><h2 id="category-heading">Shop by category</h2><a class="text-link" href="#/shop">Shop all clothing</a></div>' +
       '<nav class="category-rail" aria-label="Shop clothing categories">' + categories.map((category) => {
         const product = getProduct(category.productId);
-        return '<a class="category-card" href="#/shop?category=' + category.name + '" aria-label="Shop ' + category.name.toLowerCase() + '"><span class="category-art"><img src="' + asset(product) + '" alt="' + escape(product.name) + '" width="800" height="1000" loading="lazy" decoding="async" /></span><span class="category-label"><span>' + category.name + '</span>' + icon('arrowup') + '</span><span class="category-caption">' + category.caption + '</span></a>';
-      }).join('') + '</nav><p class="category-swipe-hint">Swipe to explore all four categories ' + icon('arrow') + '</p></section>';
+        return '<a class="category-card" href="#/shop?category=' + category.name + '" aria-label="Shop ' + category.name.toLowerCase() + '"><span class="category-art"><img src="' + asset(product) + '" alt="' + escape(product.name) + '" width="800" height="1000" loading="lazy" decoding="async" /></span><span class="category-label">' + category.name + '</span></a>';
+      }).join('') + '</nav></section>';
   }
 
   function featuredSection() {
-    const selected = ['blue-stripe-shirt', 'gingham-shorts', 'everyday-tank', 'gingham-coord'].map(getProduct);
-    return '<section class="home-products" aria-labelledby="home-products-heading"><div class="home-section-heading"><div><p class="overline">Find your next favourite</p><h2 id="home-products-heading">The collection.</h2></div><a class="text-link" href="#/shop">View all ' + products.length + ' styles ' + icon('arrowup') + '</a></div><div class="product-grid home-product-grid">' + selected.map((product) => productCard(product)).join('') + '</div><p class="home-products-note">Choose a style to see the details and available size options.</p></section>';
+    const selected = ['blue-stripe-shirt', 'polka-dot-dress', 'gingham-coord', 'washed-denim-shorts', 'gingham-halter', 'leopard-mini', 'cherry-knit-set', 'gingham-shorts'].map(getProduct);
+    return '<section class="home-products" aria-labelledby="home-products-heading"><div class="home-section-heading"><h2 id="home-products-heading">The collection</h2><a class="text-link" href="#/shop">View all ' + products.length + ' styles</a></div><div class="product-grid home-product-grid">' + selected.map((product) => productCard(product)).join('') + '</div></section>';
   }
 
-  function dropCarousel(id) {
-    return '<div class="drop-carousel" role="region" aria-roledescription="carousel" aria-label="Upcoming FEMMORA collections"><div id="' + id + '" class="drop-track" tabindex="0" aria-label="Collection slides. Use the left and right arrow keys to browse.">' + drops.map(dropCard).join('') + '</div>' +
-      '<div class="carousel-controls"><span class="carousel-count" aria-live="polite" aria-atomic="true">Collection <span data-carousel-current>1</span> of ' + drops.length + '</span><div class="carousel-dots">' + drops.map((drop, index) => '<button class="carousel-dot" data-action="drop-slide" data-index="' + index + '" aria-label="Show ' + escape(drop.name) + ', collection ' + (index + 1) + ' of ' + drops.length + '" aria-current="' + (index === 0 ? 'true' : 'false') + '" aria-controls="' + id + '"><span></span></button>').join('') + '</div><div class="carousel-arrows"><button class="carousel-arrow carousel-prev" data-action="drop-previous" aria-label="Previous collection" aria-controls="' + id + '" disabled>' + icon('arrow') + '</button><button class="carousel-arrow carousel-next" data-action="drop-next" aria-label="Next collection" aria-controls="' + id + '">' + icon('arrow') + '</button></div></div></div>';
+  function dropCarousel(id, collections = drops) {
+    return '<div class="drop-carousel" role="region" aria-roledescription="carousel" aria-label="Upcoming FEMMORA collections"><div id="' + id + '" class="drop-track" tabindex="0" aria-label="Collection slides. Use the left and right arrow keys to browse.">' + collections.map((drop, index) => dropCard(drop, index, collections.length)).join('') + '</div>' +
+      '<div class="carousel-controls"><span class="carousel-count" aria-live="polite" aria-atomic="true">Collection <span data-carousel-current>1</span> of ' + collections.length + '</span><div class="carousel-dots">' + collections.map((drop, index) => '<button class="carousel-dot" data-action="drop-slide" data-index="' + index + '" aria-label="Show ' + escape(drop.name) + ', collection ' + (index + 1) + ' of ' + collections.length + '" aria-current="' + (index === 0 ? 'true' : 'false') + '" aria-controls="' + id + '"><span></span></button>').join('') + '</div><div class="carousel-arrows"><button class="carousel-arrow carousel-prev" data-action="drop-previous" aria-label="Previous collection" aria-controls="' + id + '" disabled>' + icon('arrow') + '</button><button class="carousel-arrow carousel-next" data-action="drop-next" aria-label="Next collection" aria-controls="' + id + '">' + icon('arrow') + '</button></div></div></div>';
   }
 
   function currentSlide(track) {
@@ -133,32 +133,34 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
     });
   }
 
-  function signupSection() {
-    return '<section class="drop-signup" aria-labelledby="signup-heading"><div><p class="overline">New drop alerts</p><h2 id="signup-heading">Don’t miss<br>the next drop.</h2><p>Get updates on new styles, release dates and offers.</p></div>' +
-      '<div class="signup-invite"><button class="btn btn-dark" data-action="notify">Get notified ' + icon('arrow') + '</button><p>Email signup preview. Subscriptions are not open yet.</p><a href="https://www.instagram.com/femmora_gh/" class="text-link" target="_blank" rel="noopener noreferrer">Follow FEMMORA on Instagram ↗</a></div></section>';
-  }
-
   function homeSections() {
+    const upcoming = drops.filter((drop) => dropStatus(drop) === 'upcoming');
     return '<div class="home-discovery" id="home-discovery">' + categorySection() + featuredSection() +
-      '<div class="home-offer-wrap">' + offerFeature() + '</div><section class="drops-section home-drops" aria-labelledby="home-drops-heading"><div class="home-section-heading"><div><p class="overline">The next collections</p><h2 id="home-drops-heading">Coming soon.</h2></div><a class="text-link" href="#/drops">View upcoming drops ' + icon('arrowup') + '</a></div>' + previewNotice +
-      dropCarousel('home-drop-track') + '</section>' +
-      '<section class="reserve-feature" aria-labelledby="reserve-feature-heading"><span class="reserve-feature-number" aria-hidden="true">01 / 02 / 03</span><p class="overline">Before the drop</p><h2 id="reserve-feature-heading">Reserve your favourites<br>before they drop.</h2><p>Browse upcoming styles and choose your size before the release.</p><a href="#/reserve" class="btn btn-dark">Browse upcoming styles ' + icon('arrow') + '</a><small>Preview reservations only. No stock is held or payment taken.</small></section>' +
-      signupSection() + '</div>';
+      (campaignStatus() !== 'ended' ? '<div class="home-offer-wrap">' + offerFeature() + '</div>' : '') +
+      (upcoming.length ? '<section class="drops-section home-drops" aria-labelledby="home-drops-heading"><div class="home-section-heading"><h2 id="home-drops-heading">Coming soon</h2><a class="text-link" href="#/drops">View upcoming collections</a></div>' + previewNotice + dropCarousel('home-drop-track', upcoming) + '</section>' : '') + '</div>';
   }
 
   function renderPromotions() {
+    if (campaignStatus() === 'ended') {
+      main.innerHTML = '<div class="empty-state"><h1>Sale</h1><p>There are no current offers.</p><a class="btn btn-dark" href="#/shop">Shop the collection</a></div>';
+      return;
+    }
     const selected = campaign.productIds.map(getProduct);
     main.innerHTML = '<div class="discovery-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Sale</span></div>' +
       offerFeature(true) + '<section class="offer-pieces"><div class="discovery-heading"><div><p class="overline">Selected styles</p><h2>' + (campaignStatus() === 'ended' ? 'Browse these styles.' : 'Shop the sale.') + '</h2></div><span>' + selected.length + ' styles</span></div>' +
       '<div class="product-grid offers-grid">' + selected.map(productCard).join('') + '</div>' +
       '<p class="preview-note">Preview only. Offer details and prices will be confirmed before launch.</p></section>' +
-      signupSection() + '</div>';
+      '</div>';
   }
 
   function renderDrops() {
+    const upcoming = drops.filter((drop) => dropStatus(drop) === 'upcoming');
+    if (!upcoming.length) {
+      main.innerHTML = '<div class="empty-state"><h1>New collections</h1><p>Future releases will appear here.</p><a class="btn btn-dark" href="#/shop">Shop current styles</a></div>';
+      return;
+    }
     main.innerHTML = '<div class="discovery-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Coming soon</span></div><header class="discovery-page-heading"><p class="overline">Upcoming releases</p><h1>New styles.<br>Coming soon.</h1><p>See the next collections, check the release dates and choose your favourites.</p><div class="page-heading-actions"><a href="#/reserve" class="btn btn-dark">Browse upcoming styles ' + icon('arrow') + '</a><button class="text-link" data-action="notify">Get notified</button></div></header>' +
-      previewNotice + '<section aria-labelledby="drop-list-heading"><h2 id="drop-list-heading" class="sr-only">Upcoming collections</h2>' + dropCarousel('all-drop-track') + '</section>' +
-      '<section class="drop-explainer"><div><span>01</span><h2>Browse upcoming styles.</h2><p>See what is coming in each collection.</p></div><div><span>02</span><h2>Choose your size.</h2><p>Select a style, size and quantity to preview a reservation.</p></div><div><span>03</span><h2>Get release updates.</h2><p>Try the email signup preview. Subscriptions open at launch.</p></div></section>' + signupSection() + '</div>';
+      previewNotice + '<section aria-labelledby="drop-list-heading"><h2 id="drop-list-heading" class="sr-only">Upcoming collections</h2>' + dropCarousel('all-drop-track', upcoming) + '</section></div>';
     mountCarousels();
   }
 
