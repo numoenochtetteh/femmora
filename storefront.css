@@ -307,3 +307,19 @@
     .category-card:hover img, .drop-card:hover .drop-art img { transform: none; }
   }
 }
+
+/* Checkout review — reuse the storefront's warm neutral palette and typography. */
+.checkout-live { margin-top: clamp(32px, 5vw, 64px); margin-bottom: 64px; }
+.checkout-live .checkout-top { margin-bottom: 30px; }
+.checkout-live .checkout-summary { max-width: 580px; box-sizing: border-box; }
+.checkout-review-heading { font-size: 18px; font-weight: 500; margin: 0 0 25px; }
+.checkout-live .checkout-summary-row { min-width: 0; }
+.checkout-live .checkout-summary-row > div { min-width: 0; overflow-wrap: anywhere; }
+.checkout-live .checkout-summary-row > span { flex-shrink: 0; }
+.checkout-live .checkout-summary-row img { flex-shrink: 0; }
+.checkout-delivery-note { font-size: 13px; line-height: 1.7; color: var(--muted); margin: 16px 0 22px; }
+.checkout-submit { min-height: 52px; display: flex; justify-content: center; align-items: center; gap: 12px; }
+.checkout-secure-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 15px; }
+#checkout-error:not(:empty) { margin-top: 14px; color: #8b3026; font-size: 13px; line-height: 1.6; }
+.checkout-live .checkout-actions { flex-wrap: wrap; }
+@media (max-width: 480px) { .checkout-live .checkout-summary { padding: 20px 16px; } .checkout-live .checkout-summary-row { gap: 10px; } .checkout-live .checkout-summary-row h2 { font-size: 14px; } .checkout-live .checkout-summary-row > span { font-size: 12px; } }
