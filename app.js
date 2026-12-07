@@ -1,4 +1,17 @@
-import { products, sizes, categories } from './catalog.js';
+import { products as demoProducts, sizes as demoSizes, categories as demoCategories } from './catalog.js';
+import config from './shopify-config.js';
+import { createStorefrontClient } from './shopify.js';
+import { adaptProducts, optionsFor, variantFor, checkoutLines } from './shopify-catalog.js';
+const shopify = config.domain && config.publicToken ? createStorefrontClient(config) : null;
+let catalogueError = false;
+let products = demoProducts;
+if (shopify) {
+  try { products = adaptProducts(await shopify.products()); }
+  catch { products = []; catalogueError = true; }
+}
+const categories = shopify ? ['All', ...new Set([...demoCategories.slice(1), ...products.map(p=>p.category)])] : demoCategories;
+const sizes = shopify ? [...new Set(products.flatMap(optionsFor))] : demoSizes;
+const productSizes = p => shopify ? optionsFor(p) : sizes;
 import { campaign, campaignStatus, countdownParts, offerFor, priceFor } from './campaigns.js';
 import { createDiscovery } from './discovery.js';
 import { favouritesStorageKey, readFavourites, writeFavourites } from './favourites.js';
@@ -13,13 +26,13 @@ const instagram = 'https://www.instagram.com/femmora_gh/';
 const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 const money = (value) => new Intl.NumberFormat('en-GH', { style: 'currency', currency: 'GHS', currencyDisplay: 'narrowSymbol', minimumFractionDigits: 2 }).format(value);
 const getProduct = (id) => products.find((product) => product.id === id);
-const asset = (product) => `/assets/${product.image}`;
+const asset = product => escape(product?.remoteImage || (product?.image ? `/assets/${product.image}` : '/assets/femmora-logo.png'));
 const wideHeroScreen = window.matchMedia('(min-width: 641px)');
 const heroMedia = () => wideHeroScreen.matches
   ? { src: '/assets/femmora-wide-film.mp4', poster: '/assets/wide-film-poster.jpg', variant: 'wide' }
   : { src: '/assets/femmora-film.mp4', poster: '/assets/film-poster.jpg', variant: 'phone' };
 const brandMark = (className = '') => `<span class="brandmark ${className}"><img src="/assets/femmora-logo.png" alt="" width="1774" height="887" decoding="async" /></span>`;
-const keyFor = (item) => `${item.id}:${item.size}`;
+const keyFor = (item) => `${item.id}:${escape(item.size)}`;
 const maxQuantity = 10;
 let storageAvailable = true;
 let cart = readCart();
@@ -52,7 +65,7 @@ const paths = {
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ''}</svg>`;
 const announce = (message) => { $('#announcer').textContent = message; };
-const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProduct, products, sizes, productCard, favouriteButton, openDialog, announce, onPricingChange: () => { if (!document.hidden) render(); } });
+const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProduct: id => getProduct(id) || demoProducts.find(p=>p.id===id), products, sizes, productCard, favouriteButton, openDialog, announce, live: Boolean(shopify), onPricingChange: () => { if (!document.hidden) render(); } });
 
 function readCart() {
   try {
@@ -60,7 +73,7 @@ function readCart() {
     if (!Array.isArray(saved)) return [];
     const validated = new Map();
     for (const item of saved) {
-      if (!item || !getProduct(item.id) || !sizes.includes(item.size) || !Number.isFinite(Number(item.quantity))) continue;
+      if (!item || !getProduct(item.id) || !productSizes(getProduct(item.id)).includes(item.size) || !Number.isFinite(Number(item.quantity))) continue;
       const quantity = Math.max(1, Math.min(maxQuantity, Math.floor(Number(item.quantity))));
       const key = keyFor(item);
       const previous = validated.get(key)?.quantity || 0;
@@ -76,7 +89,8 @@ function persistCart() {
   renderHeader();
 }
 const cartCount = () => cart.reduce((total, item) => total + item.quantity, 0);
-const cartTotal = () => cart.reduce((total, item) => total + priceFor(getProduct(item.id)) * item.quantity, 0);
+const itemPrice = item => shopify ? (variantFor(getProduct(item.id),item.size)?.price ?? 0) : priceFor(getProduct(item.id));
+const cartTotal = () => cart.reduce((total, item) => total + itemPrice(item) * item.quantity, 0);
 
 function route() {
   const hash = window.location.hash.slice(1) || '/';
@@ -205,7 +219,7 @@ function productCard(product, index = 9) {
 
 function favouriteButton(product, context = 'card') {
   const saved = favourites.includes(product.id);
-  return `<button type="button" class="favourite-toggle ${saved ? 'is-saved' : ''} ${context === 'product' ? 'favourite-product-action' : ''}" data-action="favourite" data-id="${product.id}" data-favourite-context="${context}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Save'} ${escape(product.name)} ${saved ? 'from' : 'to'} favourites">${icon('heart')}${context === 'product' ? `<span data-favourite-label>${saved ? 'Saved to favourites' : 'Save to favourites'}</span>` : ''}</button>`;
+  return `<button type="button" class="favourite-toggle ${saved ? 'is-saved' : ''} ${context === 'product' ? 'favourite-product-action' : ''}" data-action="favourite" data-id="${product.id}" data-favourite-context="${escape(context)}" aria-pressed="${saved}" aria-label="${saved ? 'Remove' : 'Save'} ${escape(product.name)} ${saved ? 'from' : 'to'} favourites">${icon('heart')}${context === 'product' ? `<span data-favourite-label>${saved ? 'Saved to favourites' : 'Save to favourites'}</span>` : ''}</button>`;
 }
 
 function syncFavouriteControls() {
@@ -268,7 +282,7 @@ function toggleFavourite(id) {
 function openFavouriteOptions(id) {
   const product = getProduct(id);
   if (!product) return;
-  favouritesDialog.innerHTML = `<button type="button" class="icon-button dialog-close" data-action="close-dialog" aria-label="Close size selection">${icon('close')}</button><div class="favourite-dialog-product"><img src="${asset(product)}" alt="${escape(product.name)}" width="100" height="125" /><div><p class="overline">From your favourites</p><h2 id="favourites-dialog-title">${escape(product.name)}</h2><p>${discovery.priceMarkup(product)}</p></div></div><form data-favourite-form data-id="${id}"><label for="favourite-size">Choose your size</label><select id="favourite-size" name="size" required><option value="" selected disabled>Select a size</option>${sizes.map((size) => `<option value="${size}">${size}</option>`).join('')}</select><label for="favourite-quantity">Quantity</label><input id="favourite-quantity" type="number" name="quantity" min="1" max="${maxQuantity}" step="1" value="1" required /><p class="favourite-form-error" role="alert"></p><button type="submit" class="btn btn-dark btn-full">Add to bag ${icon('bag')}</button><p class="favourite-size-note">Sample sizes · Final availability will be confirmed before launch.</p></form>`;
+  favouritesDialog.innerHTML = `<button type="button" class="icon-button dialog-close" data-action="close-dialog" aria-label="Close size selection">${icon('close')}</button><div class="favourite-dialog-product"><img src="${asset(product)}" alt="${escape(product.name)}" width="100" height="125" /><div><p class="overline">From your favourites</p><h2 id="favourites-dialog-title">${escape(product.name)}</h2><p>${discovery.priceMarkup(product)}</p></div></div><form data-favourite-form data-id="${id}"><label for="favourite-size">Choose your size</label><select id="favourite-size" name="size" required><option value="" selected disabled>Select a size</option>${productSizes(product).map((size) => `<option value="${escape(size)}">${escape(size)}</option>`).join('')}</select><label for="favourite-quantity">Quantity</label><input id="favourite-quantity" type="number" name="quantity" min="1" max="${maxQuantity}" step="1" value="1" required /><p class="favourite-form-error" role="alert"></p><button type="submit" class="btn btn-dark btn-full">Add to bag ${icon('bag')}</button><p class="favourite-size-note">Sample sizes · Final availability will be confirmed before launch.</p></form>`;
   openDialog(favouritesDialog);
   $('#favourite-size').focus();
 }
@@ -290,29 +304,29 @@ function renderShop() {
       <div class="sort-wrap"><label for="sort">Sort by</label><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A–Z</option></select></div>
     </div>
     <div class="product-grid" aria-label="${escape(collectionFilter)} products">${filtered.map(productCard).join('')}</div>
-    <p class="preview-note">Store preview. Product names, sizes and prices are provisional.</p>
+    <p class="preview-note">${shopify ? (catalogueError ? "The collection is temporarily unavailable. Please try again later." : "Product availability is updated through Shopify.") : "Store preview. Product names, sizes and prices are provisional."}</p>
   </div>`;
   $('#sort').value = collectionSort;
 }
 
 function quantityControl(quantity, context, label = 'Quantity') {
-  return `<div class="quantity-control"><button type="button" data-action="quantity" data-context="${context}" data-delta="-1" aria-label="Decrease ${escape(label)}" ${quantity <= 1 ? 'disabled' : ''}>−</button><input type="number" inputmode="numeric" min="1" max="${maxQuantity}" value="${quantity}" data-quantity="${context}" aria-label="${escape(label)}" /><button type="button" data-action="quantity" data-context="${context}" data-delta="1" aria-label="Increase ${escape(label)}" ${quantity >= maxQuantity ? 'disabled' : ''}>+</button></div>`;
+  return `<div class="quantity-control"><button type="button" data-action="quantity" data-context="${escape(context)}" data-delta="-1" aria-label="Decrease ${escape(label)}" ${quantity <= 1 ? 'disabled' : ''}>−</button><input type="number" inputmode="numeric" min="1" max="${maxQuantity}" value="${quantity}" data-quantity="${escape(context)}" aria-label="${escape(label)}" /><button type="button" data-action="quantity" data-context="${escape(context)}" data-delta="1" aria-label="Increase ${escape(label)}" ${quantity >= maxQuantity ? 'disabled' : ''}>+</button></div>`;
 }
 
 function renderProduct(id) {
   const product = getProduct(id);
   if (!product) return renderNotFound();
-  if (currentProductId !== id) { selectedSize = 'S'; productQuantity = 1; currentProductId = id; }
+  if (currentProductId !== id) { selectedSize = productSizes(product).includes('S') ? 'S' : productSizes(product)[0] || ''; productQuantity = 1; currentProductId = id; }
   const related = products.filter((item) => item.id !== id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
   main.innerHTML = `<div class="page-shell">
     <div class="breadcrumbs"><a href="#/shop">Collection</a><span>/</span><span>${escape(product.name)}</span></div>
     <div class="product-layout">
       <div class="product-gallery"><button class="product-main-image" data-action="zoom" data-id="${id}" aria-label="Enlarge ${escape(product.name)} image"><img src="${asset(product)}" alt="${escape(product.color + ' ' + product.name)}" width="800" height="1000" fetchpriority="high" /><span class="zoom-hint">${icon('zoom')}</span></button><p class="gallery-caption">${escape(product.name)} · ${escape(product.color)}</p></div>
       <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${discovery.priceMarkup(product)}</p><p class="product-description">${escape(product.description)}</p><p class="color-line">Colour <span>${escape(product.color)}</span></p>
-        <div class="size-label"><span>Size — <span id="chosen-size">${selectedSize}</span></span><a href="#/faq?section=sizing">Size help</a></div>
-        <div class="sizes" role="group" aria-label="Choose a size">${sizes.map((size) => `<button class="size-button ${size === selectedSize ? 'active' : ''}" data-action="size" data-size="${size}" aria-pressed="${size === selectedSize}">${size}</button>`).join('')}</div>
+        <div class="size-label"><span>Size — <span id="chosen-size">${escape(selectedSize)}</span></span><a href="#/faq?section=sizing">Size help</a></div>
+        <div class="sizes" role="group" aria-label="Choose a size">${productSizes(product).map((size) => `<button class="size-button ${size === selectedSize ? 'active' : ''}" data-action="size" data-size="${escape(size)}" aria-pressed="${size === selectedSize}">${escape(size)}</button>`).join('')}</div>
         <span class="quantity-label">Quantity</span><div id="product-quantity-control">${quantityControl(productQuantity, 'product')}</div>
-        <button class="btn btn-dark btn-full add-button" data-action="add" data-id="${id}">Add to bag ${icon('arrow')}</button>${favouriteButton(product, 'product')}<p class="launch-note">Collection preview · Final details and prices to be confirmed.</p>
+        <button class="btn btn-dark btn-full add-button" data-action="add" data-id="${id}" ${!productSizes(product).length ? "disabled" : ""}>${productSizes(product).length ? "Add to bag" : "Sold out"} ${icon('arrow')}</button>${favouriteButton(product, 'product')}<p class="launch-note">${shopify ? "Stock and final price are confirmed at checkout." : "Collection preview · Final details and prices to be confirmed."}</p>
         <div class="detail-accordion"><details><summary>The details</summary><div class="details-content"><ul>${product.details.map((detail) => `<li>${escape(detail)}</li>`).join('')}</ul></div></details><details><summary>Size & fit</summary><div class="details-content">Sample sizes are shown for this preview. For current fit advice, <a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">contact FEMMORA</a> before ordering.</div></details><details><summary>Delivery & returns</summary><div class="details-content">Delivery areas, charges and the returns policy will be confirmed before online orders open. <a class="text-link" href="#/faq?section=delivery">Visit customer care</a>.</div></details></div>
       </div>
     </div>
@@ -352,7 +366,7 @@ function renderSearch(query) {
 }
 
 function addToCart(id, { size = selectedSize, quantity = productQuantity } = {}) {
-  if (!getProduct(id) || !sizes.includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity) return;
+  if (!getProduct(id) || !productSizes(getProduct(id) || {}).includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity) return;
   const existing = cart.find((item) => item.id === id && item.size === size);
   if (existing && existing.quantity + quantity > maxQuantity) { announce(`You can add up to ${maxQuantity} of the same size. Your bag already has ${existing.quantity}.`); openAddedToBag(existing, false); return; }
   if (existing) existing.quantity += quantity;
@@ -365,7 +379,7 @@ function addToCart(id, { size = selectedSize, quantity = productQuantity } = {})
 
 function openAddedToBag(item, added) {
   const product = getProduct(item.id);
-  bagDialog.innerHTML = `<button class="icon-button dialog-close" data-action="close-dialog" aria-label="Close bag confirmation">${icon('close')}</button><h2 id="bag-title" class="bag-notification-title">${icon('check')}${added ? 'Added to your bag' : 'Your bag has the maximum quantity'}</h2><div class="bag-added-product"><img src="${asset(product)}" alt="${escape(product.name)}" width="90" height="112" /><div><h3>${escape(product.name)}</h3><p>Size: ${item.size} · Quantity: ${item.quantity}</p><p>${money(priceFor(product))}</p></div></div><a href="#/cart" class="btn btn-full">View bag (${cartCount()})</a><a href="#/checkout" class="btn btn-dark btn-full">Check out</a><button class="continue-button" data-action="close-dialog">Continue shopping</button>`;
+  bagDialog.innerHTML = `<button class="icon-button dialog-close" data-action="close-dialog" aria-label="Close bag confirmation">${icon('close')}</button><h2 id="bag-title" class="bag-notification-title">${icon('check')}${added ? 'Added to your bag' : 'Your bag has the maximum quantity'}</h2><div class="bag-added-product"><img src="${asset(product)}" alt="${escape(product.name)}" width="90" height="112" /><div><h3>${escape(product.name)}</h3><p>Size: ${escape(item.size)} · Quantity: ${item.quantity}</p><p>${money(itemPrice(item))}</p></div></div><a href="#/cart" class="btn btn-full">View bag (${cartCount()})</a><a href="#/checkout" class="btn btn-dark btn-full">Check out</a><button class="continue-button" data-action="close-dialog">Continue shopping</button>`;
   openDialog(bagDialog);
 }
 
@@ -373,8 +387,8 @@ function renderCart() {
   if (!cart.length) { main.innerHTML = `<div class="empty-state"><p class="overline">Your bag</p><h1>Your bag is empty.</h1><p>Browse the collection to add your favourite styles.</p><a class="btn btn-dark" href="#/shop">Explore the collection ${icon('arrow')}</a></div>`; return; }
   main.innerHTML = `<div class="page-shell cart-page"><div class="cart-heading"><h1>Your bag <span class="muted" style="font-size:18px">(${cartCount()})</span></h1><a href="#/shop" class="text-link">Continue shopping</a></div><div class="cart-labels"><span>Product</span><span>Quantity</span><span>Total</span></div><div class="cart-items">${cart.map((item) => {
     const product = getProduct(item.id);
-    return `<article class="cart-item"><div class="cart-item-product"><a href="#/product/${item.id}" tabindex="-1" aria-hidden="true"><img src="${asset(product)}" alt="" width="105" height="130" /></a><div><h2><a href="#/product/${item.id}">${escape(product.name)}</a></h2><p>${money(priceFor(product))}</p><p>Size: ${item.size} · ${escape(product.color)}</p></div></div><div class="cart-item-quantity">${quantityControl(item.quantity, keyFor(item), `${product.name}, size ${item.size}, quantity`)}<button class="icon-button" data-action="remove" data-key="${keyFor(item)}" aria-label="Remove ${escape(product.name)}, size ${item.size}">${icon('trash')}</button></div><p class="cart-item-total">${money(priceFor(product) * item.quantity)}</p></article>`;
-  }).join('')}</div><div class="cart-summary"><div class="total-line"><span>Estimated total</span><span>${money(cartTotal())}</span></div><p>Preview prices. Delivery charges and final totals will be confirmed when online orders open.</p><a href="#/checkout" class="btn btn-dark btn-full">Check out ${icon('arrow')}</a><p style="text-align:center;margin-top:14px">${storageAvailable ? 'Your bag is saved in this browser.' : 'Your bag is available for this visit.'}</p></div></div>`;
+    return `<article class="cart-item"><div class="cart-item-product"><a href="#/product/${item.id}" tabindex="-1" aria-hidden="true"><img src="${asset(product)}" alt="" width="105" height="130" /></a><div><h2><a href="#/product/${item.id}">${escape(product.name)}</a></h2><p>${money(itemPrice(item))}</p><p>Size: ${escape(item.size)} · ${escape(product.color)}</p></div></div><div class="cart-item-quantity">${quantityControl(item.quantity, keyFor(item), `${product.name}, size ${escape(item.size)}, quantity`)}<button class="icon-button" data-action="remove" data-key="${escape(keyFor(item))}" aria-label="Remove ${escape(product.name)}, size ${escape(item.size)}">${icon('trash')}</button></div><p class="cart-item-total">${money(itemPrice(item) * item.quantity)}</p></article>`;
+  }).join('')}</div><div class="cart-summary"><div class="total-line"><span>Estimated total</span><span>${money(cartTotal())}</span></div><p>${shopify ? "Shipping and final discounts are calculated at checkout." : "Preview prices. Delivery charges and final totals will be confirmed when online orders open."}</p><a href="#/checkout" class="btn btn-dark btn-full">Check out ${icon('arrow')}</a><p style="text-align:center;margin-top:14px">${storageAvailable ? 'Your bag is saved in this browser.' : 'Your bag is available for this visit.'}</p></div></div>`;
 }
 
 function updateQuantity(context, value, trigger = null) {
@@ -396,9 +410,13 @@ function updateQuantity(context, value, trigger = null) {
 
 function renderCheckout() {
   if (!cart.length) return renderCart();
+  if (shopify) {
+    main.innerHTML = '<div class="page-shell checkout-page"><h1>Secure checkout</h1><p>Review your final order, shipping and payment on Shopify.</p><p>Estimated subtotal: ' + money(cartTotal()) + '</p><button class="btn btn-dark" data-action="shopify-checkout">Continue to checkout</button><p id="checkout-error" role="alert"></p><a class="text-link" href="#/cart">Back to your bag</a></div>';
+    return;
+  }
   main.innerHTML = `<div class="checkout-page"><div class="checkout-top"><p class="overline">FEMMORA</p><h1>Checkout preview</h1><p>Online checkout is coming soon. Your bag is ready for when the store opens. No payment has been taken.</p></div><div class="checkout-summary">${cart.map((item) => {
     const product = getProduct(item.id);
-    return `<div class="checkout-summary-row"><img src="${asset(product)}" alt="${escape(product.name)}" width="55" height="70" /><div><h2>${escape(product.name)}</h2><p>${item.size} / Qty ${item.quantity}</p></div><span>${money(priceFor(product) * item.quantity)}</span></div>`;
+    return `<div class="checkout-summary-row"><img src="${asset(product)}" alt="${escape(product.name)}" width="55" height="70" /><div><h2>${escape(product.name)}</h2><p>${escape(item.size)} / Qty ${item.quantity}</p></div><span>${money(itemPrice(item) * item.quantity)}</span></div>`;
   }).join('')}<div class="total-line"><span>Preview subtotal</span><span>${money(cartTotal())}</span></div><p class="muted" style="font-size:13px;line-height:1.8">Delivery costs and final prices will be shown before payment once online checkout is available.</p></div><div class="checkout-actions"><a class="text-link" href="#/cart">Back to your bag</a><a class="text-link" href="#/shop">Keep exploring</a></div></div>`;
 }
 
@@ -485,6 +503,11 @@ document.addEventListener('click', async (event) => {
   }
   else if (action === 'size') { selectedSize = target.dataset.size; document.querySelectorAll('[data-action="size"]').forEach((button) => { const active = button.dataset.size === selectedSize; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); }); $('#chosen-size').textContent = selectedSize; }
   else if (action === 'quantity') { const context = target.dataset.context; const current = context === 'product' ? productQuantity : cart.find((item) => keyFor(item) === context)?.quantity; updateQuantity(context, current + Number(target.dataset.delta), target.dataset.delta); }
+  else if (action === 'shopify-checkout' && shopify) {
+    target.disabled = true;
+    try { const url = await shopify.checkout(checkoutLines(cart, products)); window.location.assign(url); }
+    catch { if (target.isConnected) { target.disabled = false; $('#checkout-error').textContent = 'Checkout is unavailable or an item has changed. Review your bag and try again.'; } }
+  }
   else if (action === 'add') addToCart(target.dataset.id);
   else if (action === 'remove') { const item = cart.find((entry) => keyFor(entry) === target.dataset.key); cart = cart.filter((entry) => keyFor(entry) !== target.dataset.key); persistCart(); renderCart(); announce(`${getProduct(item?.id)?.name || 'Item'} removed from your bag.`); $('.cart-heading h1, .empty-state h1')?.setAttribute('tabindex', '-1'); $('.cart-heading h1, .empty-state h1')?.focus({ preventScroll: true }); }
   else if (action === 'zoom') { const product = getProduct(target.dataset.id); zoomDialog.innerHTML = `<button class="icon-button dialog-close" data-action="close-dialog" aria-label="Close enlarged image">${icon('close')}</button><img src="${asset(product)}" alt="${escape(product.name)}" />`; openDialog(zoomDialog); }
@@ -501,7 +524,7 @@ document.addEventListener('submit', (event) => {
   const quantity = Number(data.get('quantity'));
   const id = form.dataset.id;
   const error = $('.favourite-form-error', form);
-  if (!sizes.includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity || !getProduct(id)) { error.textContent = 'Choose a valid size and a quantity from 1 to 10.'; return; }
+  if (!productSizes(getProduct(id) || {}).includes(size) || !Number.isInteger(quantity) || quantity < 1 || quantity > maxQuantity || !getProduct(id)) { error.textContent = 'Choose a valid size and a quantity from 1 to 10.'; return; }
   const existing = cart.find((item) => item.id === id && item.size === size);
   if ((existing?.quantity || 0) + quantity > maxQuantity) { error.textContent = `Your bag already has ${existing.quantity} in this size. You can add up to ${maxQuantity} in total.`; return; }
   const trigger = dialogTrigger;
