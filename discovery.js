@@ -31,7 +31,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
 
   function priceMarkup(product) {
     const offer = live ? null : offerFor(product.id);
-    return '<span class="price-current">' + money(priceFor(product)) + '</span>' +
+    return '<span class="price-current">' + money(live ? product.price : priceFor(product)) + '</span>' +
       (offer ? '<del class="price-was"><span class="sr-only">Original price </span>' + money(product.price) + '</del>' : '');
   }
 
