@@ -12,6 +12,7 @@ if (shopify) {
 const categories = shopify ? ['All', ...new Set([...demoCategories.slice(1), ...products.map(p=>p.category)])] : demoCategories;
 const sizes = shopify ? [...new Set(products.flatMap(optionsFor))] : demoSizes;
 const productSizes = p => shopify ? optionsFor(p) : sizes;
+const bagStorageKey = shopify ? 'femmora-shopify-bag-v1' : 'femmora-bag-v1';
 import { campaign, campaignStatus, countdownParts, offerFor, priceFor } from './campaigns.js';
 import { createDiscovery } from './discovery.js';
 import { favouritesStorageKey, readFavourites, writeFavourites } from './favourites.js';
@@ -69,7 +70,7 @@ const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProd
 
 function readCart() {
   try {
-    const saved = JSON.parse(localStorage.getItem('femmora-bag-v1') || '[]');
+    const saved = JSON.parse(localStorage.getItem(bagStorageKey) || '[]');
     if (!Array.isArray(saved)) return [];
     const validated = new Map();
     for (const item of saved) {
@@ -84,7 +85,7 @@ function readCart() {
 }
 
 function persistCart() {
-  try { localStorage.setItem('femmora-bag-v1', JSON.stringify(cart)); }
+  try { localStorage.setItem(bagStorageKey, JSON.stringify(cart)); }
   catch { storageAvailable = false; announce('Your bag is available for this visit. Browser storage is unavailable.'); }
   renderHeader();
 }
@@ -103,7 +104,7 @@ function renderOfferBar() {
   const bar = $('#offer-bar');
   const now = Date.now();
   const state = campaignStatus(now);
-  const visible = state !== 'ended';
+  const visible = !shopify && state !== 'ended';
   document.documentElement.classList.toggle('has-offer-bar', visible);
   bar.hidden = !visible;
   if (!visible) { bar.replaceChildren(); return; }
@@ -210,7 +211,7 @@ function syncHeroMedia() {
 }
 
 function productCard(product, index = 9) {
-  return `<article class="product-card">${offerFor(product.id) ? '<span class="offer-badge">' + offerFor(product.id).percentOff + '% off<span class="sr-only"> / preview price</span></span>' : ''}
+  return `<article class="product-card">${!shopify && offerFor(product.id) ? '<span class="offer-badge">' + offerFor(product.id).percentOff + '% off<span class="sr-only"> / preview price</span></span>' : ''}
     ${favouriteButton(product)}
     <a href="#/product/${product.id}" class="product-photo" aria-label="View ${escape(product.name)}"><img src="${asset(product)}" alt="${escape(product.color + ' ' + product.name)}" width="800" height="1000" loading="${index < 5 ? 'eager' : 'lazy'}" decoding="async" /><span class="product-view" aria-hidden="true">View product ${icon('arrow')}</span></a>
     <div class="product-card-info"><h2><a href="#/product/${product.id}">${escape(product.name)}</a></h2><p>${discovery.priceMarkup(product)}</p></div>
@@ -289,8 +290,8 @@ function openFavouriteOptions(id) {
 
 function sortedProducts(list) {
   const copy = [...list];
-  if (collectionSort === 'price-low') copy.sort((a, b) => priceFor(a) - priceFor(b));
-  if (collectionSort === 'price-high') copy.sort((a, b) => priceFor(b) - priceFor(a));
+  if (collectionSort === 'price-low') copy.sort((a, b) => (shopify ? a.price : priceFor(a)) - (shopify ? b.price : priceFor(b)));
+  if (collectionSort === 'price-high') copy.sort((a, b) => (shopify ? b.price : priceFor(b)) - (shopify ? a.price : priceFor(a)));
   if (collectionSort === 'name') copy.sort((a, b) => a.name.localeCompare(b.name));
   return copy;
 }
@@ -322,7 +323,7 @@ function renderProduct(id) {
     <div class="breadcrumbs"><a href="#/shop">Collection</a><span>/</span><span>${escape(product.name)}</span></div>
     <div class="product-layout">
       <div class="product-gallery"><button class="product-main-image" data-action="zoom" data-id="${id}" aria-label="Enlarge ${escape(product.name)} image"><img src="${asset(product)}" alt="${escape(product.color + ' ' + product.name)}" width="800" height="1000" fetchpriority="high" /><span class="zoom-hint">${icon('zoom')}</span></button><p class="gallery-caption">${escape(product.name)} · ${escape(product.color)}</p></div>
-      <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${discovery.priceMarkup(product)}</p><p class="product-description">${escape(product.description)}</p><p class="color-line">Colour <span>${escape(product.color)}</span></p>
+      <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${shopify && selectedSize ? money(variantFor(product,selectedSize).price) : discovery.priceMarkup(product)}</p><p class="product-description">${escape(product.description)}</p><p class="color-line">Colour <span>${escape(product.color)}</span></p>
         <div class="size-label"><span>Size — <span id="chosen-size">${escape(selectedSize)}</span></span><a href="#/faq?section=sizing">Size help</a></div>
         <div class="sizes" role="group" aria-label="Choose a size">${productSizes(product).map((size) => `<button class="size-button ${size === selectedSize ? 'active' : ''}" data-action="size" data-size="${escape(size)}" aria-pressed="${size === selectedSize}">${escape(size)}</button>`).join('')}</div>
         <span class="quantity-label">Quantity</span><div id="product-quantity-control">${quantityControl(productQuantity, 'product')}</div>
@@ -501,7 +502,7 @@ document.addEventListener('click', async (event) => {
     [...document.querySelectorAll('[data-action="filter"]')].find((button) => button.dataset.category === collectionFilter)?.focus({ preventScroll: true });
     announce(`Showing ${collectionFilter.toLowerCase()} products.`);
   }
-  else if (action === 'size') { selectedSize = target.dataset.size; document.querySelectorAll('[data-action="size"]').forEach((button) => { const active = button.dataset.size === selectedSize; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); }); $('#chosen-size').textContent = selectedSize; }
+  else if (action === 'size') { selectedSize = target.dataset.size; document.querySelectorAll('[data-action="size"]').forEach((button) => { const active = button.dataset.size === selectedSize; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); }); $('#chosen-size').textContent = selectedSize; if (shopify) $('.product-price').textContent = money(variantFor(getProduct(currentProductId), selectedSize).price); }
   else if (action === 'quantity') { const context = target.dataset.context; const current = context === 'product' ? productQuantity : cart.find((item) => keyFor(item) === context)?.quantity; updateQuantity(context, current + Number(target.dataset.delta), target.dataset.delta); }
   else if (action === 'shopify-checkout' && shopify) {
     target.disabled = true;
@@ -563,7 +564,7 @@ document.addEventListener('visibilitychange', () => {
   else attemptHeroPlayback();
 });
 window.addEventListener('pageshow', attemptHeroPlayback);
-window.addEventListener('storage', (event) => { if (event.key === 'femmora-bag-v1' || event.key === null) { cart = readCart(); renderHeader(); if (route().name === 'cart') renderCart(); if (route().name === 'checkout') renderCheckout(); } });
+window.addEventListener('storage', (event) => { if (event.key === bagStorageKey || event.key === null) { cart = readCart(); renderHeader(); if (route().name === 'cart') renderCart(); if (route().name === 'checkout') renderCheckout(); } });
 window.addEventListener('storage', (event) => {
   if (event.key !== favouritesStorageKey && event.key !== null) return;
   const latest = readFavourites(() => window.localStorage, products.map((product) => product.id));
