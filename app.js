@@ -412,7 +412,10 @@ function updateQuantity(context, value, trigger = null) {
 function renderCheckout() {
   if (!cart.length) return renderCart();
   if (shopify) {
-    main.innerHTML = '<div class="page-shell checkout-page"><h1>Secure checkout</h1><p>Review your final order, shipping and payment on Shopify.</p><p>Estimated subtotal: ' + money(cartTotal()) + '</p><button class="btn btn-dark" data-action="shopify-checkout">Continue to checkout</button><p id="checkout-error" role="alert"></p><a class="text-link" href="#/cart">Back to your bag</a></div>';
+    main.innerHTML = `<div class="checkout-page checkout-live"><div class="checkout-top"><p class="overline">FEMMORA / YOUR ORDER</p><h1>Secure checkout</h1><p>Review your selection before continuing to secure payment.</p></div><div class="checkout-summary"><h2 class="checkout-review-heading">Order summary <span class="muted">(${cartCount()})</span></h2>${cart.map(item => {
+      const product = getProduct(item.id);
+      return `<div class="checkout-summary-row"><img src="${asset(product)}" alt="${escape(product.name)}" width="55" height="70" /><div><h2>${escape(product.name)}</h2><p>${escape(item.size)} · Qty ${item.quantity}</p></div><span>${money(itemPrice(item)*item.quantity)}</span></div>`;
+    }).join('')}<div class="total-line"><span>Estimated subtotal</span><strong>${money(cartTotal())}</strong></div><p class="checkout-delivery-note">Delivery charges and any final discounts are calculated at checkout.</p><button class="btn btn-dark btn-full checkout-submit" data-action="shopify-checkout">Continue to checkout ${icon('arrow')}</button><p id="checkout-error" role="alert"></p><p class="checkout-secure-note">Secure payment powered by Shopify.</p></div><div class="checkout-actions"><a class="text-link" href="#/cart">Back to your bag</a><a class="text-link" href="#/shop">Continue shopping</a></div></div>`;
     return;
   }
   main.innerHTML = `<div class="checkout-page"><div class="checkout-top"><p class="overline">FEMMORA</p><h1>Checkout preview</h1><p>Online checkout is coming soon. Your bag is ready for when the store opens. No payment has been taken.</p></div><div class="checkout-summary">${cart.map((item) => {
@@ -506,8 +509,9 @@ document.addEventListener('click', async (event) => {
   else if (action === 'quantity') { const context = target.dataset.context; const current = context === 'product' ? productQuantity : cart.find((item) => keyFor(item) === context)?.quantity; updateQuantity(context, current + Number(target.dataset.delta), target.dataset.delta); }
   else if (action === 'shopify-checkout' && shopify) {
     target.disabled = true;
+    target.textContent = 'Preparing checkout…';
     try { const url = await shopify.checkout(checkoutLines(cart, products)); window.location.assign(url); }
-    catch { if (target.isConnected) { target.disabled = false; $('#checkout-error').textContent = 'Checkout is unavailable or an item has changed. Review your bag and try again.'; } }
+    catch { if (target.isConnected) { target.disabled = false; target.textContent = 'Continue to checkout'; $('#checkout-error').textContent = 'Checkout is unavailable or an item has changed. Review your bag and try again.'; } }
   }
   else if (action === 'add') addToCart(target.dataset.id);
   else if (action === 'remove') { const item = cart.find((entry) => keyFor(entry) === target.dataset.key); cart = cart.filter((entry) => keyFor(entry) !== target.dataset.key); persistCart(); renderCart(); announce(`${getProduct(item?.id)?.name || 'Item'} removed from your bag.`); $('.cart-heading h1, .empty-state h1')?.setAttribute('tabindex', '-1'); $('.cart-heading h1, .empty-state h1')?.focus({ preventScroll: true }); }
