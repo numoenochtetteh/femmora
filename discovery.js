@@ -1,6 +1,6 @@
 import { campaign, drops, campaignStatus, offerFor, priceFor, countdownParts, dropStatus, isReservable } from './campaigns.js';
 
-export function createDiscovery({ $, main, icon, money, escape, asset, getProduct, products, sizes, productCard, favouriteButton, openDialog, announce, onPricingChange }) {
+export function createDiscovery({ $, main, icon, money, escape, asset, getProduct, products, sizes, productCard, favouriteButton, openDialog, announce, onPricingChange, live = false }) {
   const dialog = $('#discovery-dialog');
   const storageKey = 'femmora-reservation-previews-v1';
   let reservations = readReservations();
@@ -30,7 +30,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
   }
 
   function priceMarkup(product) {
-    const offer = offerFor(product.id);
+    const offer = live ? null : offerFor(product.id);
     return '<span class="price-current">' + money(priceFor(product)) + '</span>' +
       (offer ? '<del class="price-was"><span class="sr-only">Original price </span>' + money(product.price) + '</del>' : '');
   }
@@ -79,13 +79,13 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
     ];
     return '<section class="home-categories" aria-labelledby="category-heading"><div class="home-section-heading"><div><p class="overline">The FEMMORA collection</p><h2 id="category-heading">Shop by category.</h2></div><a class="text-link" href="#/shop">Shop all clothing ' + icon('arrowup') + '</a></div>' +
       '<nav class="category-rail" aria-label="Shop clothing categories">' + categories.map((category) => {
-        const product = getProduct(category.productId);
+        const product = (live ? products.find(p=>p.category===category.name) : null) || getProduct(category.productId);
         return '<a class="category-card" href="#/shop?category=' + category.name + '" aria-label="Shop ' + category.name.toLowerCase() + '"><span class="category-art"><img src="' + asset(product) + '" alt="' + escape(product.name) + '" width="800" height="1000" loading="lazy" decoding="async" /></span><span class="category-label"><span>' + category.name + '</span>' + icon('arrowup') + '</span><span class="category-caption">' + category.caption + '</span></a>';
       }).join('') + '</nav><p class="category-swipe-hint">Swipe to explore all four categories ' + icon('arrow') + '</p></section>';
   }
 
   function featuredSection() {
-    const selected = ['blue-stripe-shirt', 'gingham-shorts', 'everyday-tank', 'gingham-coord'].map(getProduct);
+    const selected = live ? products.slice(0,4) : ['blue-stripe-shirt', 'gingham-shorts', 'everyday-tank', 'gingham-coord'].map(getProduct);
     return '<section class="home-products" aria-labelledby="home-products-heading"><div class="home-section-heading"><div><p class="overline">Find your next favourite</p><h2 id="home-products-heading">The collection.</h2></div><a class="text-link" href="#/shop">View all ' + products.length + ' styles ' + icon('arrowup') + '</a></div><div class="product-grid home-product-grid">' + selected.map((product) => productCard(product)).join('') + '</div><p class="home-products-note">Choose a style to see the details and available size options.</p></section>';
   }
 
@@ -147,7 +147,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
   }
 
   function renderPromotions() {
-    const selected = campaign.productIds.map(getProduct);
+    const selected = live ? [] : campaign.productIds.map(getProduct);
     main.innerHTML = '<div class="discovery-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Sale</span></div>' +
       offerFeature(true) + '<section class="offer-pieces"><div class="discovery-heading"><div><p class="overline">Selected styles</p><h2>' + (campaignStatus() === 'ended' ? 'Browse these styles.' : 'Shop the sale.') + '</h2></div><span>' + selected.length + ' styles</span></div>' +
       '<div class="product-grid offers-grid">' + selected.map(productCard).join('') + '</div>' +
