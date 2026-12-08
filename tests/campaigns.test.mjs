@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { campaign, drops, campaignStatus, priceFor, countdownParts, isReservable } from '../campaigns.js';
+import { upcomingProducts, campaign, drops, campaignStatus, priceFor, countdownParts, isReservable } from '../campaigns.js';
 import { products } from '../catalog.js';
 
 test('offer begins at its fixed start and stops at its fixed end', () => {
@@ -36,7 +36,7 @@ test('configured campaigns reference real, distinct catalogue pieces', () => {
   assert.equal(new Set(dropPieces).size, dropPieces.length);
   for (const drop of drops) {
     assert.ok(Number.isFinite(Date.parse(drop.releasesAt)));
-    for (const id of drop.productIds) assert.ok(known.has(id));
+    for (const id of drop.productIds) { assert.ok(upcomingProducts.some(p=>p.id===id)); assert.ok(!known.has(id)); }
   }
 });
 
@@ -45,5 +45,8 @@ test('closed reservation styles cannot be reserved even before release', () => {
   assert.equal(isReservable(drop.id,drop.closedProductIds[0],before),false);
   assert.equal(isReservable(drop.id,drop.productIds[0],before),true);
   const third=drops[2];
-  for(const id of third.productIds)assert.equal(isReservable(third.id,id,Date.parse(third.releasesAt)-1),false);
+  assert.equal(isReservable(third.id,third.productIds[0],Date.parse(third.releasesAt)-1),false);
+  assert.equal(isReservable(third.id,third.productIds[1],Date.parse(third.releasesAt)-1),true);
 });
+
+test('six upcoming styles use distinct hosted images and four open previews',()=>{ assert.equal(upcomingProducts.length,6); assert.equal(new Set(upcomingProducts.map(p=>p.remoteImage)).size,6); assert.ok(upcomingProducts.every(p=>p.preview && p.remoteImage.startsWith('https://cdn.shopify.com/') && p.price>0)); assert.equal(drops.reduce((sum,d)=>sum+d.productIds.filter(id=>isReservable(d.id,id,Date.parse(d.releasesAt)-1)).length,0),4); });
