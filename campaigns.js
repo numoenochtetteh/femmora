@@ -11,9 +11,9 @@ export const campaign = {
 };
 
 export const drops = [
-  { id: 'after-hours', number: '01', name: 'After Hours', tagline: 'Leopard prints for your next night out.', description: 'A leopard-print mini dress and a matching cami and trouser set. Choose your style before the release.', releasesAt: '2026-11-06T18:00:00Z', productIds: ['leopard-mini', 'leopard-trouser-set'], preview: true },
-  { id: 'cherry-picked', number: '02', name: 'Cherry Picked', tagline: 'Cherry prints and matching sets.', description: 'Two cherry-print sets with camisoles and matching shorts. Browse the collection before it arrives.', releasesAt: '2026-11-13T18:00:00Z', productIds: ['cherry-knit-set', 'cherry-lounge-set'], preview: true },
-  { id: 'off-the-clock', number: '03', name: 'Off the Clock', tagline: 'Graphic tees, denim and printed skirts.', description: 'Casual tee and skirt sets for everyday wear. Choose your size and preview a reservation.', releasesAt: '2026-11-20T18:00:00Z', productIds: ['off-duty-set', 'leopard-skirt-set'], preview: true },
+  { id: 'after-hours', number: '01', name: 'After Hours', tagline: 'Leopard prints for your next night out.', description: 'A leopard-print mini dress and a matching cami and trouser set. Choose your style before the release.', releasesAt: '2026-12-18T18:00:00Z', productIds: ['leopard-mini', 'leopard-trouser-set'], closedProductIds: ['leopard-trouser-set'], preview: true },
+  { id: 'cherry-picked', number: '02', name: 'Cherry Picked', tagline: 'Cherry prints and matching sets.', description: 'Two cherry-print sets with camisoles and matching shorts. Browse the collection before it arrives.', releasesAt: '2026-12-25T18:00:00Z', productIds: ['cherry-knit-set', 'cherry-lounge-set'], closedProductIds: [], preview: true },
+  { id: 'off-the-clock', number: '03', name: 'Off the Clock', tagline: 'Graphic tees, denim and printed skirts.', description: 'Casual tee and skirt sets for everyday wear. Choose your size and preview a reservation.', releasesAt: '2027-01-08T18:00:00Z', productIds: ['off-duty-set', 'leopard-skirt-set'], closedProductIds: ['off-duty-set', 'leopard-skirt-set'], preview: true },
 ];
 
 export function campaignStatus(now = Date.now()) {
@@ -41,5 +41,5 @@ export function dropStatus(drop, now = Date.now()) {
 
 export function isReservable(dropId, productId, now = Date.now()) {
   const drop = drops.find((entry) => entry.id === dropId);
-  return Boolean(drop && drop.productIds.includes(productId) && dropStatus(drop, now) === 'upcoming');
+  return Boolean(drop && drop.productIds.includes(productId) && !drop.closedProductIds?.includes(productId) && dropStatus(drop, now) === 'upcoming');
 }
