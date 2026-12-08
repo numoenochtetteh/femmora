@@ -14,7 +14,7 @@ export function adaptProducts(nodes) {
     let remoteImage = null;
     if (image) { const url = new URL(image); if (url.protocol === 'https:' && (url.hostname === 'cdn.shopify.com' || url.hostname.endsWith('.shopifycdn.com'))) remoteImage = url.href; }
     const images = [...new Set([remoteImage, ...(p.images?.nodes || []).map(i=>{try {const u=new URL(i.url);return u.protocol==='https:' && (u.hostname==='cdn.shopify.com'||u.hostname.endsWith('.shopifycdn.com'))?u.href:null;}catch{return null;}})].filter(Boolean))];
-    return {images,createdAt:p.createdAt, onSale:variants.some(v=>v.available && v.compareAt>v.price),id:p.handle,name:p.title,category,price:Math.min(...variants.map(v=>v.price)),color:p.variants.nodes[0].selectedOptions.find(o=>/^colou?r$/i.test(o.name))?.value || '',description:p.description,details:[],remoteImage,variants,shopify:true,available:p.availableForSale};
+    return {images,createdAt:p.createdAt, onSale:variants.some(v=>v.available && v.compareAt>v.price),id:p.handle,name:p.handle==='femmora-test-dot-halter-mini' ? p.title.replace(/^TEST ONLY\s*[—–-]\s*/i,'') : p.title,category,price:Math.min(...variants.map(v=>v.price)),color:p.variants.nodes[0].selectedOptions.find(o=>/^colou?r$/i.test(o.name))?.value || '',description:p.description,details:[],remoteImage,variants,shopify:true,available:p.availableForSale};
   });
 }
 export const optionsFor = product => product.variants?.filter(v=>v.available).map(v=>v.label) || [];
