@@ -21,13 +21,32 @@ export function createStorefrontClient({ domain, publicToken, version = '2026-10
     } while (after);
     return result;
   }
-  async function checkout(lines) {
+  async function createCheckout(lines) {
     if (!lines.length || lines.some(line => !/^gid:\/\/shopify\/ProductVariant\/\d+$/.test(line.merchandiseId) || !Number.isInteger(line.quantity) || line.quantity < 1)) throw new Error('Invalid cart lines.');
-    const {cartCreate} = await request(`mutation Checkout($input:CartInput!){cartCreate(input:$input){cart{checkoutUrl totalQuantity} userErrors{message} warnings{message}}}`, {input:{lines}});
+    const {cartCreate} = await request(`mutation Checkout($input:CartInput!){cartCreate(input:$input){cart{id checkoutUrl totalQuantity} userErrors{message} warnings{message}}}`, {input:{lines}});
     if (cartCreate.userErrors?.length || cartCreate.warnings?.length || !cartCreate.cart?.checkoutUrl || cartCreate.cart.totalQuantity !== lines.reduce((sum,line)=>sum+line.quantity,0)) throw new Error('Your bag could not be confirmed. Review quantities and availability.');
     const url = new URL(cartCreate.cart.checkoutUrl);
     if (url.protocol !== 'https:') throw new Error('Invalid checkout URL.');
-    return url.href;
+    return {url:url.href,id:cartCreate.cart.id};
   }
-  return { request, products, checkout };
+  async function checkout(lines) { return (await createCheckout(lines)).url; }
+  async function cartExists(id) {
+    if (typeof id !== 'string' || !id.startsWith('gid://shopify/Cart/')) throw new Error('Invalid cart ID.');
+    const data = await request('query PendingCart($id:ID!){cart(id:$id){id}}', {id});
+    if (!Object.prototype.hasOwnProperty.call(data,'cart')) throw new Error('Missing cart response.');
+    return data.cart !== null;
+  }
+  return { request, products, checkout, createCheckout, cartExists };
+}
+
+ // Never infer completion from a network error or an old, potentially expired cart.
+export async function reconcileCheckout(pending, current, cartExists, now = Date.now()) {
+  if (!pending || !Array.isArray(pending.items) || typeof pending.id !== 'string' || !Number.isFinite(pending.at)) return {state:'invalid',items:current};
+  const age = now-pending.at;
+  if (age < 0 || age > 86400000) return {state:'expired',items:current};
+  try { if (await cartExists(pending.id) !== false) return {state:'open',items:current}; }
+  catch { return {state:'unknown',items:current}; }
+  // Only subtract the quantities included in this checkout.
+  const purchased = new Map(pending.items.map(x=>[JSON.stringify([x.id,x.size]),x.quantity]));
+  return {state:'closed',items:current.map(x=>({...x,quantity:Math.max(0,x.quantity-(purchased.get(JSON.stringify([x.id,x.size]))||0))})).filter(x=>x.quantity>0)};
 }
