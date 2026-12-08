@@ -28,7 +28,8 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&
 const money = (value) => new Intl.NumberFormat('en-GH', { style: 'currency', currency: 'GHS', currencyDisplay: 'narrowSymbol', minimumFractionDigits: 2 }).format(value);
 const getProduct = (id) => products.find((product) => product.id === id);
 const asset = product => escape(product?.remoteImage || (product?.image ? `/assets/${product.image}` : '/assets/femmora-logo.png'));
-const wideHeroScreen = window.matchMedia('(min-width: 641px)');
+const wideHeroScreen = window.matchMedia('(min-width: 1024px)');
+const desktopHeroPhoto = 'https://cdn.shopify.com/s/files/1/0874/8898/7378/files/23acc97e9bc9_image_20261208-093220.png?v=1796722391';
 const heroMedia = () => wideHeroScreen.matches
   ? { src: '/assets/femmora-wide-film.mp4', poster: '/assets/wide-film-poster.jpg', variant: 'wide' }
   : { src: '/assets/femmora-film.mp4', poster: '/assets/film-poster.jpg', variant: 'phone' };
@@ -166,8 +167,8 @@ function renderFooter() {
 function renderHome() {
   const media = heroMedia();
   main.innerHTML = `
-    <section class="entrance" aria-labelledby="hero-heading">
-      <video id="entrance-film" src="${media.src}" data-variant="${media.variant}" autoplay muted loop playsinline preload="auto" poster="${media.poster}" aria-hidden="true"></video>
+    <section class="entrance" aria-labelledby="hero-heading">\n      ${wideHeroScreen.matches ? `<img class="desktop-hero-photo" src="${desktopHeroPhoto}" alt="" fetchpriority="high" /><a class="desktop-hero-shop" href="#/shop" aria-label="Shop now — explore the FEMMORA collection"></a>` : ''}
+      ${wideHeroScreen.matches ? "" : `<video id="entrance-film" src="${media.src}" data-variant="${media.variant}" autoplay muted loop playsinline preload="auto" poster="${media.poster}" aria-hidden="true"></video>`}
       <div class="entrance-center">
         <p class="hero-eyebrow">Women’s clothing</p>
         <h1 id="hero-heading">Your next<br>favourite outfit</h1>
@@ -178,6 +179,7 @@ function renderHome() {
     </section>${discovery.homeSections()}`;
   discovery.mountCarousels();
   const video = $('#entrance-film');
+  if (!video) return;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   heroPlaybackRequested = !reducedMotion;
   video.defaultMuted = true;
@@ -590,5 +592,5 @@ window.addEventListener('storage', (event) => {
   refreshFavouriteList();
 });
 window.addEventListener('hashchange', render);
-wideHeroScreen.addEventListener('change', syncHeroMedia);
+wideHeroScreen.addEventListener('change', () => { if (route().name === 'home') renderHome(); });
 render();
