@@ -73,7 +73,7 @@ const paths = {
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ''}</svg>`;
 const announce = (message) => { $('#announcer').textContent = message; };
-const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProduct: id => getProduct(id) || demoProducts.find(p=>p.id===id), products, sizes, productCard, favouriteButton, openDialog, announce, live: Boolean(shopify), onPricingChange: () => { if (!document.hidden) render(); } });
+const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProduct: id => getProduct(id) || demoProducts.find(p=>p.id===id), products, sizes, productCard, favouriteButton, openDialog, announce, live: Boolean(shopify), onPricingChange: () => { if (!document.hidden) render({keepPosition:true}); } });
 
 function readCart() {
   try {
@@ -452,7 +452,26 @@ function renderNotFound() {
   main.innerHTML = '<div class="empty-state"><h1>Page not found.</h1><p>We couldn’t find that page.</p><a class="btn btn-dark" href="#/shop">Back to the collection</a></div>';
 }
 
-function render() {
+// Restore the exact page position after a reload, but not on ordinary navigation.
+const scrollKey = () => 'femmora-scroll:' + location.pathname + location.search + (location.hash || '#/');
+let renderedScrollKey = scrollKey();
+function saveScrollPosition() {
+  try { sessionStorage.setItem(renderedScrollKey, String(window.scrollY)); } catch {}
+}
+function reloadScrollPosition() {
+  if (performance.getEntriesByType('navigation')[0]?.type !== 'reload') return null;
+  try {
+    const saved = sessionStorage.getItem(scrollKey());
+    return saved !== null && Number.isFinite(Number(saved)) ? Math.max(0, Number(saved)) : null;
+  } catch { return null; }
+}
+const initialScrollPosition = reloadScrollPosition();
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('pagehide', saveScrollPosition);
+
+function render({ restoreY = null, keepPosition = false } = {}) {
+  const previousY = window.scrollY;
+  renderedScrollKey = scrollKey();
   const current = route();
   const isHome = current.name === 'home';
   document.body.classList.toggle('is-home', isHome);
@@ -478,7 +497,10 @@ function render() {
   else if (current.name === 'faq') renderFAQ(current.query.get('section'));
   else if (current.name === 'search') renderSearch(current.query.get('q') || '');
   else renderNotFound();
-  window.scrollTo(0, 0);
+  const destinationY = restoreY ?? (keepPosition ? previousY : 0);
+  if (restoreY !== null) {
+    requestAnimationFrame(() => requestAnimationFrame(() => { window.scrollTo({top:destinationY,behavior:'instant'}); updateHeaderAppearance(); }));
+  } else window.scrollTo({top:destinationY,behavior:'instant'});
   updateHeaderAppearance();
   main.focus({ preventScroll: true });
 }
@@ -595,6 +617,6 @@ window.addEventListener('storage', (event) => {
   syncFavouriteControls();
   refreshFavouriteList();
 });
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => { saveScrollPosition(); render(); });
 wideHeroScreen.addEventListener('change', () => { if (route().name === 'home') renderHome(); });
-render();
+render({restoreY:initialScrollPosition});
