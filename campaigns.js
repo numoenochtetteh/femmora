@@ -19,7 +19,7 @@ export const upcomingProducts = [
     "price": 320,
     "color": "Brown plaid",
     "description": "A plaid mini with an off-shoulder neckline and button-front detailing.",
-    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/6e4ff2ee861e_image_20261208-102757.png?v=1796726904",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/f879defad2db_image_20261208-110614.png?v=1796733169",
     "preview": true
   },
   {
@@ -29,7 +29,7 @@ export const upcomingProducts = [
     "price": 340,
     "color": "Beige floral",
     "description": "A delicate floral mini with a smocked bodice and a flared skirt.",
-    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/a06f6b8ca08f_image_20261208-102949.png?v=1796726983",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/3dc6bcc1237e_image_20261208-110608.png?v=1796730789",
     "preview": true
   },
   {
@@ -39,7 +39,7 @@ export const upcomingProducts = [
     "price": 190,
     "color": "White polka dot",
     "description": "A playful polka dot top with a flattering wrap silhouette.",
-    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/c66a33f3ee09_image_20261208-103051.png?v=1796727003",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/63d466b95027_image_20261208-110602.png?v=1796730756",
     "preview": true
   },
   {
@@ -49,7 +49,7 @@ export const upcomingProducts = [
     "price": 360,
     "color": "Cream floral",
     "description": "A graceful floral dress with a tie-waist finish.",
-    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/d132e92c579f_image_20261208-103139.png?v=1796727031",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/77baac26cfdc_image_20261208-110622.png?v=1796733196",
     "preview": true
   },
   {
@@ -59,7 +59,7 @@ export const upcomingProducts = [
     "price": 390,
     "color": "Red print",
     "description": "A statement printed dress with a defined waist and flared silhouette.",
-    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/447b40d69e2c_image_20261208-103206.png?v=1796727052",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/cd761321a83b_image_20261208-110555.png?v=1796730732",
     "preview": true
   },
   {
@@ -69,7 +69,7 @@ export const upcomingProducts = [
     "price": 420,
     "color": "Pink floral",
     "description": "A romantic floral dress with a flowing asymmetric hem.",
-    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/80b5250bb982_image_20261208-103259.png?v=1796726399",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/6942df0c2940_image_20261208-110549.png?v=1796728017",
     "preview": true
   }
 ];
