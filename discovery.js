@@ -173,7 +173,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
   function renderDrops(dropId) {
     const selected = drops.find(d=>d.id===dropId);
     const ordered = selected ? [selected,...drops.filter(d=>d!==selected)] : drops;
-    main.innerHTML = '<div class="discovery-page upcoming-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Coming soon</span></div><header class="discovery-page-heading"><p class="overline">Upcoming releases</p><h1>Coming soon.</h1><p>Discover our next collections and reserve your favourite styles before the drop.</p><p class="reservation-preview-note">Client preview · Sample dates and styles. No stock is held or payment taken.</p><div class="page-heading-actions"><a class="text-link" href="#/reserve">View saved selections '+icon('arrow')+'</a><button class="text-link" data-action="notify">'+icon('bell')+' Get notified</button></div></header>'+
+    main.innerHTML = '<div class="discovery-page upcoming-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Coming soon</span></div><header class="discovery-page-heading"><p class="overline">Upcoming releases</p><h1>Coming soon.</h1><p>Discover our next collections and reserve your favourite styles before the drop.</p><p class="reservation-preview-note">Client preview · Sample dates and styles. No stock is held or payment taken.</p><div class="page-heading-actions"><button class="text-link" data-action="view-saved">View saved selections '+icon('arrow')+'</button><button class="text-link" data-action="notify">'+icon('bell')+' Get notified</button></div></header>'+
     ordered.map(drop=>'<section class="upcoming-drop"><header class="upcoming-drop-heading"><div><p class="overline">Drop '+escape(drop.number)+' · '+releaseDate(drop)+'</p><h2>'+escape(drop.name)+'</h2><p>'+escape(drop.tagline)+'</p></div><div class="upcoming-release"><p class="overline">Release countdown</p>'+releaseCountdown(drop)+'</div></header><div class="reserve-grid upcoming-grid">'+drop.productIds.map(id=>reservationCard(upcomingProduct(id),drop)).join('')+'</div></section>').join('')+
     '<section class="saved-section" aria-labelledby="saved-heading"><div class="discovery-heading"><div><p class="overline">Reservation preview</p><h2 id="saved-heading">Your saved selections.</h2></div><span>'+reservations.length+' saved</span></div><p class="saved-note">Saved on this device only. No reservation requests have been sent.</p><div id="saved-reservations-body">'+savedReservations()+'</div></section>'+signupSection()+'</div>';
   }
@@ -226,7 +226,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
     const product = reservation ? upcomingProduct(reservation.productId) : null;
     dialog.innerHTML = closeButton + '<div class="discovery-dialog-content form-confirmation"><div class="confirmation-mark">' + icon('check') + '</div><p class="overline">Preview complete</p><h2 id="discovery-dialog-title">' + (reservation ? 'Selection<br>saved.' : 'Signup preview<br>complete.') + '</h2><p>' + (reservation ? escape(product.name) + ' · Size ' + reservation.size + ' · Qty ' + reservation.quantity : 'This form shows how customers will sign up for release updates.') + '</p><div class="form-preview-label">' + (reservation ? 'No reservation was submitted. No stock is held and no payment was taken.' : 'You have not been subscribed. No emails have been sent or saved.') + '</div>' +
       '<p class="form-fineprint">' + (reservation ? persisted ? 'Your selection is saved on this device.' : 'Your selection is saved for this visit only.' : 'Follow @femmora_gh for updates until email signups open.') + '</p>' +
-      (reservation ? '<a href="#/drops?drop=' + reservation.dropId + '" class="btn btn-dark btn-full" data-action="view-previews">View saved selections ' + icon('arrow') + '</a>' : '<a href="https://www.instagram.com/femmora_gh/" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-full">Follow FEMMORA ↗</a>') + '<button class="continue-button" data-action="close-dialog">Continue browsing</button></div>';
+      (reservation ? '<button type="button" class="btn btn-dark btn-full" data-action="view-previews">View saved selections ' + icon('arrow') + '</button>' : '<a href="https://www.instagram.com/femmora_gh/" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-full">Follow FEMMORA ↗</a>') + '<button class="continue-button" data-action="close-dialog">Continue browsing</button></div>';
     $('#discovery-dialog-title').setAttribute('tabindex', '-1');
     $('#discovery-dialog-title').focus();
   }
@@ -277,9 +277,9 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
       $('#saved-heading').setAttribute('tabindex', '-1');
       $('#saved-heading').focus({ preventScroll: true });
       announce('Selection removed.');
-    } else if (action === 'view-previews') {
-      dialog.close();
-      if (window.location.hash === target.getAttribute('href')) $('.saved-section')?.scrollIntoView({ block: 'start' });
+    } else if (action === 'view-saved' || action === 'view-previews') {
+      if (dialog.open) dialog.close();
+      $('.saved-section')?.scrollIntoView({ block: 'start' });
     } else return false;
     return true;
   }
