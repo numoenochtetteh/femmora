@@ -14,7 +14,7 @@ export function createStorefrontClient({ domain, publicToken, version = '2026-10
     const result = [];
     let after = null;
     do {
-      const {products: page} = await request(`query Catalogue($after:String){products(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id handle title description productType availableForSale featuredImage{url altText} variants(first:100){pageInfo{hasNextPage} nodes{id title availableForSale selectedOptions{name value} price{amount currencyCode}}}}}}`, {after});
+      const {products: page} = await request(`query Catalogue($after:String){products(first:50,after:$after){pageInfo{hasNextPage endCursor} nodes{id handle title description productType createdAt availableForSale images(first:8){nodes{url altText}} featuredImage{url altText} variants(first:100){pageInfo{hasNextPage} nodes{id title availableForSale selectedOptions{name value} compareAtPrice{amount currencyCode} price{amount currencyCode}}}}}}`, {after});
       result.push(...page.nodes);
       if (page.pageInfo.hasNextPage && (!page.pageInfo.endCursor || page.pageInfo.endCursor === after)) throw new Error('Invalid catalogue pagination.');
       after = page.pageInfo.hasNextPage ? page.pageInfo.endCursor : null;
