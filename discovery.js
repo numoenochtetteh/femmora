@@ -75,7 +75,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
     return '<article class="drop-card" role="group" aria-roledescription="slide" aria-label="' + (index + 1) + ' of ' + drops.length + ': ' + escape(drop.name) + '"><div class="drop-art"><span class="drop-number">DROP ' + drop.number + '</span><img src="' + asset(product) + '" alt="' + escape(product.name) + ' from the ' + escape(drop.name) + ' preview collection" width="800" height="1000" loading="lazy" />' +
       '<span class="drop-image-tag">' + (upcoming ? 'Coming soon' : 'Release preview') + '</span></div>' +
       '<div class="drop-card-copy"><p class="drop-date">Release · ' + releaseDate(drop) + '</p><h3>' + escape(drop.name) + '</h3><p>' + escape(drop.tagline) + '</p>' +
-      '<div class="drop-card-actions"><a class="text-link" href="#/reserve?drop=' + drop.id + '">View collection' + icon('arrowup') + '</a><button class="drop-notify" data-action="notify" data-drop="' + drop.id + '" aria-label="Preview notifications for ' + escape(drop.name) + '">' + icon('bell') + '<span>Notify me</span></button></div></div></article>';
+      '<div class="drop-card-actions"><a class="text-link" href="#/drops?drop=' + drop.id + '">View collection' + icon('arrowup') + '</a><button class="drop-notify" data-action="notify" data-drop="' + drop.id + '" aria-label="Preview notifications for ' + escape(drop.name) + '">' + icon('bell') + '<span>Notify me</span></button></div></div></article>';
   }
 
   function categorySection() {
@@ -164,17 +164,23 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
       signupSection() + '</div>';
   }
 
-  function renderDrops() {
-    main.innerHTML = '<div class="discovery-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Coming soon</span></div><header class="discovery-page-heading"><p class="overline">Upcoming releases</p><h1>New styles.<br>Coming soon.</h1><p>See the next collections, check the release dates and choose your favourites.</p><div class="page-heading-actions"><a href="#/reserve" class="btn btn-dark">Browse upcoming styles ' + icon('arrow') + '</a><button class="text-link" data-action="notify">Get notified</button></div></header>' +
-      previewNotice + '<section aria-labelledby="drop-list-heading"><h2 id="drop-list-heading" class="sr-only">Upcoming collections</h2>' + dropCarousel('all-drop-track') + '</section>' +
-      '<section class="drop-explainer"><div><span>01</span><h2>Browse upcoming styles.</h2><p>See what is coming in each collection.</p></div><div><span>02</span><h2>Choose your size.</h2><p>Select a style, size and quantity to preview a reservation.</p></div><div><span>03</span><h2>Get release updates.</h2><p>Try the email signup preview. Subscriptions open at launch.</p></div></section>' + signupSection() + '</div>';
-    mountCarousels();
+  function releaseCountdown(drop) {
+    if (dropStatus(drop)!=='upcoming') return '<p class="release-ended">Release date reached</p>';
+    return '<div class="release-countdown" data-release="'+escape(drop.releasesAt)+'" role="timer" aria-label="Time until preview release">'+Object.entries(countdownParts(drop.releasesAt)).map(([unit,value])=>'<div><strong data-release-unit="'+unit+'">'+String(value).padStart(2,'0')+'</strong><small>'+unit+'</small></div>').join('')+'</div>';
+  }
+
+  function renderDrops(dropId) {
+    const selected = drops.find(d=>d.id===dropId);
+    const ordered = selected ? [selected,...drops.filter(d=>d!==selected)] : drops;
+    main.innerHTML = '<div class="discovery-page upcoming-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Coming soon</span></div><header class="discovery-page-heading"><p class="overline">Upcoming releases</p><h1>Coming soon.</h1><p>Discover our next collections and reserve your favourite styles before the drop.</p><p class="reservation-preview-note">Client preview · Sample dates and styles. No stock is held or payment taken.</p><div class="page-heading-actions"><a class="text-link" href="#/reserve">View saved selections '+icon('arrow')+'</a><button class="text-link" data-action="notify">'+icon('bell')+' Get notified</button></div></header>'+
+    ordered.map(drop=>'<section class="upcoming-drop"><header class="upcoming-drop-heading"><div><p class="overline">Drop '+escape(drop.number)+' · '+releaseDate(drop)+'</p><h2>'+escape(drop.name)+'</h2><p>'+escape(drop.tagline)+'</p></div><div class="upcoming-release"><p class="overline">Release countdown</p>'+releaseCountdown(drop)+'</div></header><div class="reserve-grid upcoming-grid">'+drop.productIds.map(id=>reservationCard(getProduct(id),drop)).join('')+'</div></section>').join('')+
+    '<section class="saved-section" aria-labelledby="saved-heading"><div class="discovery-heading"><div><p class="overline">Reservation preview</p><h2 id="saved-heading">Your saved selections.</h2></div><span>'+reservations.length+' saved</span></div><p class="saved-note">Saved on this device only. No reservation requests have been sent.</p><div id="saved-reservations-body">'+savedReservations()+'</div></section>'+signupSection()+'</div>';
   }
 
   function reservationCard(product, drop) {
     const available = isReservable(drop.id, product.id);
     return '<article class="reserve-card"><div class="reserve-card-art">' + favouriteButton(product) + '<img src="' + asset(product) + '" alt="' + escape(product.name) + '" width="800" height="1000" loading="lazy" /><span>' + escape(drop.name) + ' / Preview</span></div>' +
-      '<div class="reserve-card-copy"><p class="drop-date">Release · ' + releaseDate(drop) + '</p><h2>' + escape(product.name) + '</h2><p>' + escape(product.description) + '</p><div class="reserve-card-bottom"><span>Preview price<br><strong>' + money(product.price) + '</strong></span><button class="btn" data-action="reserve" data-drop="' + drop.id + '" data-product="' + product.id + '" ' + (available ? '' : 'disabled') + '>' + (available ? 'Preview reservation' : 'Reservations closed') + (available ? icon('arrow') : '') + '</button></div></div></article>';
+      '<div class="reserve-card-copy"><p class="reservation-status '+(available?'reservation-open':'reservation-closed')+'">'+(available?'Reservations open':'Reservations closed')+'</p><p class="drop-date">Release · ' + releaseDate(drop) + '</p><h2>' + escape(product.name) + '</h2><p>' + escape(product.description) + '</p><div class="reserve-card-bottom"><span>Preview price<br><strong>' + money(product.price) + '</strong></span><button class="btn" data-action="reserve" data-drop="' + drop.id + '" data-product="' + product.id + '" ' + (available ? '' : 'disabled') + '>' + (available ? 'Reserve now' : 'Reservations closed') + (available ? icon('arrow') : '') + '</button></div></div></article>';
   }
 
   function savedReservations() {
@@ -219,7 +225,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
     const product = reservation ? getProduct(reservation.productId) : null;
     dialog.innerHTML = closeButton + '<div class="discovery-dialog-content form-confirmation"><div class="confirmation-mark">' + icon('check') + '</div><p class="overline">Preview complete</p><h2 id="discovery-dialog-title">' + (reservation ? 'Selection<br>saved.' : 'Signup preview<br>complete.') + '</h2><p>' + (reservation ? escape(product.name) + ' · Size ' + reservation.size + ' · Qty ' + reservation.quantity : 'This form shows how customers will sign up for release updates.') + '</p><div class="form-preview-label">' + (reservation ? 'No reservation was submitted. No stock is held and no payment was taken.' : 'You have not been subscribed. No emails have been sent or saved.') + '</div>' +
       '<p class="form-fineprint">' + (reservation ? persisted ? 'Your selection is saved on this device.' : 'Your selection is saved for this visit only.' : 'Follow @femmora_gh for updates until email signups open.') + '</p>' +
-      (reservation ? '<a href="#/reserve?drop=' + reservation.dropId + '" class="btn btn-dark btn-full" data-action="view-previews">View saved selections ' + icon('arrow') + '</a>' : '<a href="https://www.instagram.com/femmora_gh/" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-full">Follow FEMMORA ↗</a>') + '<button class="continue-button" data-action="close-dialog">Continue browsing</button></div>';
+      (reservation ? '<a href="#/drops?drop=' + reservation.dropId + '" class="btn btn-dark btn-full" data-action="view-previews">View saved selections ' + icon('arrow') + '</a>' : '<a href="https://www.instagram.com/femmora_gh/" target="_blank" rel="noopener noreferrer" class="btn btn-dark btn-full">Follow FEMMORA ↗</a>') + '<button class="continue-button" data-action="close-dialog">Continue browsing</button></div>';
     $('#discovery-dialog-title').setAttribute('tabindex', '-1');
     $('#discovery-dialog-title').focus();
   }
@@ -283,6 +289,7 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
 
   function tick() {
     if (document.hidden) return;
+    document.querySelectorAll('[data-release]').forEach(timer=>{const parts=countdownParts(timer.dataset.release);for(const [unit,value] of Object.entries(parts)){const node=timer.querySelector('[data-release-unit="'+unit+'"]');if(node)node.textContent=String(value).padStart(2,'0');}});
     const next = timingState();
     if (next !== lastTimingState) { lastTimingState = next; onPricingChange(); return; }
     const deadline = campaignStatus() === 'scheduled' ? campaign.startsAt : campaign.endsAt;
