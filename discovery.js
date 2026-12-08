@@ -29,7 +29,15 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
     catch { return false; }
   }
 
-  function priceMarkup(product) {
+  function priceMarkup(product, selectedLabel) {
+    if (live && product.variants?.length) {
+      const available = product.variants.filter(v=>v.available);
+      const pool = available.length ? available : product.variants;
+      const variant = pool.find(v=>v.label===selectedLabel) || [...pool].sort((a,b)=>a.price-b.price)[0];
+      const sale = Number.isFinite(variant.compareAt) && variant.compareAt > variant.price;
+      return (sale ? '<del class="price-was"><span class="sr-only">Original price </span>' + money(variant.compareAt) + '</del> ' : '') +
+        '<span class="price-current' + (sale ? ' price-sale' : '') + '"><span class="sr-only">'+(sale?'Sale price ':'Price ')+'</span>' + money(variant.price) + '</span>';
+    }
     const offer = live ? null : offerFor(product.id);
     return '<span class="price-current">' + money(live ? product.price : priceFor(product)) + '</span>' +
       (offer ? '<del class="price-was"><span class="sr-only">Original price </span>' + money(product.price) + '</del>' : '');
