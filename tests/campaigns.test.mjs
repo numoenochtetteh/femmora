@@ -39,3 +39,11 @@ test('configured campaigns reference real, distinct catalogue pieces', () => {
     for (const id of drop.productIds) assert.ok(known.has(id));
   }
 });
+
+test('closed reservation styles cannot be reserved even before release', () => {
+  const drop=drops[0], before=Date.parse(drop.releasesAt)-1;
+  assert.equal(isReservable(drop.id,drop.closedProductIds[0],before),false);
+  assert.equal(isReservable(drop.id,drop.productIds[0],before),true);
+  const third=drops[2];
+  for(const id of third.productIds)assert.equal(isReservable(third.id,id,Date.parse(third.releasesAt)-1),false);
+});
