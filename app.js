@@ -42,6 +42,8 @@ let favourites = favouriteState.ids;
 let favouritesPersistent = favouriteState.persistent;
 let collectionFilter = 'All';
 let collectionSort = 'featured';
+let sizeFilter = '', priceFilter = '', stockFilter = false;
+let galleryIndex = 0;
 let selectedSize = 'S';
 let productQuantity = 1;
 let menuOpen = false;
@@ -213,8 +215,9 @@ function syncHeroMedia() {
 function productCard(product, index = 9) {
   return `<article class="product-card">${!shopify && offerFor(product.id) ? '<span class="offer-badge">' + offerFor(product.id).percentOff + '% off<span class="sr-only"> / preview price</span></span>' : ''}
     ${favouriteButton(product)}
+    ${shopify && !product.available ? '<span class="offer-badge">Sold out</span>' : shopify && product.onSale ? '<span class="offer-badge">Sale</span>' : ''}
     <a href="#/product/${product.id}" class="product-photo" aria-label="View ${escape(product.name)}"><img src="${asset(product)}" alt="${escape(product.color + ' ' + product.name)}" width="800" height="1000" loading="${index < 5 ? 'eager' : 'lazy'}" decoding="async" /><span class="product-view" aria-hidden="true">View product ${icon('arrow')}</span></a>
-    <div class="product-card-info"><h2><a href="#/product/${product.id}">${escape(product.name)}</a></h2><p>${discovery.priceMarkup(product)}</p></div>
+    <div class="product-card-info"><h2><a href="#/product/${product.id}">${escape(product.name)}</a></h2><p>${discovery.priceMarkup(product)}</p><button class="quick-add text-link" data-action="favourite-choose" data-id="${product.id}" ${productSizes(product).length?"":"disabled"}>${productSizes(product).length?"Quick add":"Sold out"}</button></div>
   </article>`;
 }
 
@@ -297,14 +300,14 @@ function sortedProducts(list) {
 }
 
 function renderShop() {
-  const filtered = sortedProducts(products.filter((product) => collectionFilter === 'All' || product.category === collectionFilter));
+  const filtered = sortedProducts(products.filter(p => (collectionFilter === 'All' || p.category === collectionFilter) && (!sizeFilter || productSizes(p).includes(sizeFilter)) && (!priceFilter || p.price <= Number(priceFilter)) && (!stockFilter || productSizes(p).length > 0)));
   main.innerHTML = `<div class="page-shell collection-page">
     <div class="collection-toolbar">
       <div class="collection-label"><h1>The collection</h1><span class="collection-count">${filtered.length} pieces</span></div>
       <div class="filters" role="group" aria-label="Filter by category">${categories.map((category) => `<button class="filter-button ${collectionFilter === category ? 'active' : ''}" data-action="filter" data-category="${category}" aria-pressed="${collectionFilter === category}">${category}</button>`).join('')}</div>
       <div class="sort-wrap"><label for="sort">Sort by</label><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A–Z</option></select></div>
     </div>
-    <div class="product-grid" aria-label="${escape(collectionFilter)} products">${filtered.map(productCard).join('')}</div>
+    <div class="shop-extra-filters"><label>Size <select id="filter-size"><option value="">All sizes</option>${sizes.map(x=>`<option value="${escape(x)}" ${x===sizeFilter?'selected':''}>${escape(x)}</option>`).join('')}</select></label><label>Price <select id="filter-price"><option value="">Any price</option>${[150,200,250,300,500].map(x=>`<option value="${x}" ${String(x)===priceFilter?'selected':''}>Up to ${money(x)}</option>`).join('')}</select></label><label class="stock-toggle"><input id="filter-stock" type="checkbox" ${stockFilter?'checked':''}> In stock only</label><button class="text-link" data-action="clear-filters">Clear filters</button></div><div class="product-grid" aria-label="${escape(collectionFilter)} products">${filtered.map(productCard).join('')}</div>${filtered.length?'':'<div class="empty-state"><h2>No matching styles</h2><p>Try a different size, price or category.</p><button class="btn btn-dark" data-action="clear-filters">Clear filters</button></div>'}
     <p class="preview-note">${shopify ? (catalogueError ? "The collection is temporarily unavailable. Please try again later." : "Product availability is updated through Shopify.") : "Store preview. Product names, sizes and prices are provisional."}</p>
   </div>`;
   $('#sort').value = collectionSort;
@@ -317,18 +320,19 @@ function quantityControl(quantity, context, label = 'Quantity') {
 function renderProduct(id) {
   const product = getProduct(id);
   if (!product) return renderNotFound();
-  if (currentProductId !== id) { selectedSize = productSizes(product).includes('S') ? 'S' : productSizes(product)[0] || ''; productQuantity = 1; currentProductId = id; }
+  if (currentProductId !== id) { galleryIndex=0; selectedSize = productSizes(product).includes('S') ? 'S' : productSizes(product)[0] || ''; productQuantity = 1; currentProductId = id; }
+  const gallery = product.images?.length ? product.images : [product.remoteImage || (product.image ? '/assets/'+product.image : '/assets/femmora-logo.png')]; galleryIndex=Math.min(galleryIndex,gallery.length-1);
   const related = products.filter((item) => item.id !== id).sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category)).slice(0, 4);
   main.innerHTML = `<div class="page-shell">
     <div class="breadcrumbs"><a href="#/shop">Collection</a><span>/</span><span>${escape(product.name)}</span></div>
     <div class="product-layout">
-      <div class="product-gallery"><button class="product-main-image" data-action="zoom" data-id="${id}" aria-label="Enlarge ${escape(product.name)} image"><img src="${asset(product)}" alt="${escape(product.color + ' ' + product.name)}" width="800" height="1000" fetchpriority="high" /><span class="zoom-hint">${icon('zoom')}</span></button><p class="gallery-caption">${escape(product.name)} · ${escape(product.color)}</p></div>
-      <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${shopify && selectedSize ? money(variantFor(product,selectedSize).price) : discovery.priceMarkup(product)}</p><p class="product-description">${escape(product.description)}</p><p class="color-line">Colour <span>${escape(product.color)}</span></p>
+      <div class="product-gallery"><button class="product-main-image" data-action="zoom" data-id="${id}" aria-label="Enlarge ${escape(product.name)} image"><img src="${escape(gallery[galleryIndex])}" alt="${escape(product.name)}" width="800" height="1000" fetchpriority="high" /><span class="zoom-hint">${icon('zoom')}</span></button><p class="gallery-caption">${escape(product.name)}${product.color?" · "+escape(product.color):""}</p>${gallery.length>1?`<div class="gallery-thumbs">${gallery.map((url,i)=>`<button data-action="gallery" data-index="${i}" aria-label="View image ${i+1}" aria-pressed="${i===galleryIndex}"><img src="${escape(url)}" alt="" width="64" height="80" loading="lazy"></button>`).join("")}</div>`:""}</div>
+      <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${shopify && selectedSize ? money(variantFor(product,selectedSize).price) : discovery.priceMarkup(product)}</p><p class="product-description">${escape(product.description)}</p>${product.color?`<p class="color-line">Colour <span>${escape(product.color)}</span></p>`:""}
         <div class="size-label"><span>Size — <span id="chosen-size">${escape(selectedSize)}</span></span><a href="#/faq?section=sizing">Size help</a></div>
         <div class="sizes" role="group" aria-label="Choose a size">${productSizes(product).map((size) => `<button class="size-button ${size === selectedSize ? 'active' : ''}" data-action="size" data-size="${escape(size)}" aria-pressed="${size === selectedSize}">${escape(size)}</button>`).join('')}</div>
         <span class="quantity-label">Quantity</span><div id="product-quantity-control">${quantityControl(productQuantity, 'product')}</div>
         <button class="btn btn-dark btn-full add-button" data-action="add" data-id="${id}" ${!productSizes(product).length ? "disabled" : ""}>${productSizes(product).length ? "Add to bag" : "Sold out"} ${icon('arrow')}</button>${favouriteButton(product, 'product')}<p class="launch-note">${shopify ? "Stock and final price are confirmed at checkout." : "Collection preview · Final details and prices to be confirmed."}</p>
-        <div class="detail-accordion"><details><summary>The details</summary><div class="details-content"><ul>${product.details.map((detail) => `<li>${escape(detail)}</li>`).join('')}</ul></div></details><details><summary>Size & fit</summary><div class="details-content">Sample sizes are shown for this preview. For current fit advice, <a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">contact FEMMORA</a> before ordering.</div></details><details><summary>Delivery & returns</summary><div class="details-content">Delivery areas, charges and the returns policy will be confirmed before online orders open. <a class="text-link" href="#/faq?section=delivery">Visit customer care</a>.</div></details></div>
+        <div class="detail-accordion"><details><summary>The details</summary><div class="details-content">${product.details.length?`<ul>${product.details.map(detail=>`<li>${escape(detail)}</li>`).join("")}</ul>`:`<p>${escape(product.description || "Contact FEMMORA for garment details.")}</p>`}</div></details><details><summary>Size & fit</summary><div class="details-content">Sample sizes are shown for this preview. For current fit advice, <a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">contact FEMMORA</a> before ordering.</div></details><details><summary>Delivery & returns</summary><div class="details-content">Delivery areas, charges and the returns policy will be confirmed before online orders open. <a class="text-link" href="#/faq?section=delivery">Visit customer care</a>.</div></details></div>
       </div>
     </div>
     <section class="related" aria-labelledby="related-heading"><div class="section-heading"><h2 id="related-heading">You may also like</h2><a class="text-link" href="#/shop">Explore all</a></div><div class="product-grid">${related.map(productCard).join('')}</div></section>
@@ -415,7 +419,7 @@ function renderCheckout() {
     main.innerHTML = `<div class="checkout-page checkout-live"><div class="checkout-top"><p class="overline">FEMMORA / YOUR ORDER</p><h1>Secure checkout</h1><p>Review your selection before continuing to secure payment.</p></div><div class="checkout-summary"><h2 class="checkout-review-heading">Order summary <span class="muted">(${cartCount()})</span></h2>${cart.map(item => {
       const product = getProduct(item.id);
       return `<div class="checkout-summary-row"><img src="${asset(product)}" alt="${escape(product.name)}" width="55" height="70" /><div><h2>${escape(product.name)}</h2><p>${escape(item.size)} · Qty ${item.quantity}</p></div><span>${money(itemPrice(item)*item.quantity)}</span></div>`;
-    }).join('')}<div class="total-line"><span>Estimated subtotal</span><strong>${money(cartTotal())}</strong></div><p class="checkout-delivery-note">Delivery charges and any final discounts are calculated at checkout.</p><button class="btn btn-dark btn-full checkout-submit" data-action="shopify-checkout">Continue to checkout ${icon('arrow')}</button><p id="checkout-error" role="alert"></p><p class="checkout-secure-note">Secure payment powered by Shopify.</p><p style="color:#b42318;text-align:center;font-size:13px;font-weight:600;margin-top:8px;">Password is 000000 (demo checkout only)</p><p class="checkout-secure-note">First visit? <a class="text-link" href="https://femmora-fvg1kqnb.myshopify.com/password" target="_blank" rel="noopener">Unlock test checkout in a new tab</a>, then return here and continue.</p></div><div class="checkout-actions"><a class="text-link" href="#/cart">Back to your bag</a><a class="text-link" href="#/shop">Continue shopping</a></div></div>`;
+    }).join('')}<div class="total-line"><span>Estimated subtotal</span><strong>${money(cartTotal())}</strong></div><p class="checkout-delivery-note">Delivery charges and any final discounts are calculated at checkout.</p><button class="btn btn-dark btn-full checkout-submit" data-action="shopify-checkout">Continue to checkout ${icon('arrow')}</button><p id="checkout-error" role="alert"></p><p class="checkout-secure-note">Secure payment powered by Shopify.</p><p class="checkout-secure-note">Demo payment: card number 1, any future expiry and any 3-digit security code. No real charge.</p><p style="color:#b42318;text-align:center;font-size:13px;font-weight:600;margin-top:8px;">Password is 000000 (demo checkout only)</p><p class="checkout-secure-note">First visit? <a class="text-link" href="https://femmora-fvg1kqnb.myshopify.com/password" target="_blank" rel="noopener">Unlock test checkout in a new tab</a>, then return here and continue.</p></div><div class="checkout-actions"><a class="text-link" href="#/cart">Back to your bag</a><a class="text-link" href="#/shop">Continue shopping</a></div></div>`;
     return;
   }
   main.innerHTML = `<div class="checkout-page"><div class="checkout-top"><p class="overline">FEMMORA</p><h1>Checkout preview</h1><p>Online checkout is coming soon. Your bag is ready for when the store opens. No payment has been taken.</p></div><div class="checkout-summary">${cart.map((item) => {
@@ -426,8 +430,8 @@ function renderCheckout() {
 
 function renderFAQ(section) {
   main.innerHTML = `<div class="page-shell faq-page"><p class="overline muted">Customer care</p><h1 class="faq-title">FAQ & customer care.</h1><div class="faq-layout"><nav class="faq-index" aria-label="Customer care sections">${[['orders', 'Orders'], ['releases', 'Offers & drops'], ['reservations', 'Reservations'], ['delivery', 'Delivery'], ['sizing', 'Sizing & fit'], ['returns', 'Returns & exchanges'], ['care', 'Caring for your pieces'], ['contact', 'Get in touch']].map(([id, name]) => `<a href="#/faq?section=${id}" data-action="faq-section" data-section="${id}">${name}</a>`).join('')}</nav><div class="faq-copy">
-    <section id="faq-orders"><h2>Orders</h2><h3>How do I shop FEMMORA?</h3><p>Explore the collection, choose your size and add your favourites to your bag. You can change quantities or remove pieces in your bag before checking out.</p><h3>Is online checkout open?</h3><p>The online store is in preview. Online checkout is coming soon. Product names, prices and available sizes shown in this preview will be confirmed before orders open.</p></section>
-    <section id="faq-releases"><h2>Offers & new drops</h2><h3>How does the countdown work?</h3><p>Selected Styles Sale has one fixed sample end date. While this preview offer is active, its discounted prices appear in the collection, product pages and bag. When it ends, the normal preview prices return. Offer details and dates are examples until FEMMORA confirms them.</p><h3>Can I get notified about a drop?</h3><p>Explore Upcoming Drops and select Notify me to preview the email signup. No email address is stored, no subscription is created and no messages are sent in this demo. Follow @femmora_gh for current updates.</p><a href="#/drops" class="text-link">View upcoming collections</a></section>
+    <section id="faq-orders"><h2>Orders</h2><h3>How do I shop FEMMORA?</h3><p>Explore the collection, choose your size and add your favourites to your bag. You can change quantities or remove pieces in your bag before checking out.</p><h3>Is online checkout open?</h3><p>The demonstration checkout is available. Use the test gateway; no real payment is taken. Product names, prices and sizes are provisional until approved by FEMMORA.</p></section>
+    <section id="faq-releases"><h2>Offers & new drops</h2><h3>How does the countdown work?</h3><p>Selected Styles Sale has one fixed sample end date. Actual sale prices will be displayed when FEMMORA approves and configures discounts in Shopify. Example offers are not redeemable.</p><h3>Can I get notified about a drop?</h3><p>Explore Upcoming Drops and select Notify me to preview the email signup. No email address is stored, no subscription is created and no messages are sent in this demo. Follow @femmora_gh for current updates.</p><a href="#/drops" class="text-link">View upcoming collections</a></section>
     <section id="faq-reservations"><h2>Reservations</h2><h3>Can I reserve a piece before release?</h3><p>The Reservations page lets you browse example upcoming edits, choose a size and quantity, and save a reservation preview. It does not submit a reservation, hold stock or take payment. Release dates, sizes, availability and reservation terms will be confirmed before real requests open.</p><h3>Where is my preview saved?</h3><p>Your chosen piece, size and quantity are saved on this device when browser storage is available. Your name and email address are not saved or sent. You can remove saved previews from the Reservations page.</p><a href="#/reserve" class="text-link">Browse upcoming styles</a></section>
     <section id="faq-delivery"><h2>Delivery</h2><h3>Where does FEMMORA deliver?</h3><p>Delivery areas, charges and estimated timeframes will be published here before the online store opens for orders.</p><h3>Will I see delivery costs before paying?</h3><p>The final checkout will show the applicable delivery charge and your complete order total before payment.</p></section>
     <section id="faq-sizing"><h2>Sizing & fit</h2><h3>Which size should I choose?</h3><p>Fit can vary from piece to piece. Check each product’s details and contact FEMMORA for current measurements or help choosing your size.</p><p>Sizes shown in this preview are examples. Confirmed measurements and availability will be added before launch.</p></section>
@@ -450,7 +454,7 @@ function render() {
   closeDialogs();
   renderHeader();
   renderFooter();
-  const titles = { home: 'Women’s Clothing', shop: 'The Collection', favourites: 'Your Favourites', cart: 'Your Bag', faq: 'FAQ & Customer Care', checkout: 'Checkout Preview', search: 'Search', promotions: 'Sale', drops: 'Coming Soon', reserve: 'Reservation Preview' };
+  const titles = { home: 'Women’s Clothing', shop: 'The Collection', favourites: 'Your Favourites', cart: 'Your Bag', faq: 'FAQ & Customer Care', checkout: 'Secure Checkout', search: 'Search', promotions: 'Sale', drops: 'Coming Soon', reserve: 'Reservation Preview' };
   document.title = `FEMMORA — ${current.name === 'product' ? getProduct(current.id)?.name || 'Collection' : titles[current.name] || 'Explore'}`;
   if (isHome) renderHome();
   else if (current.name === 'shop') {
@@ -497,6 +501,7 @@ document.addEventListener('click', async (event) => {
     openSearch();
   }
   else if (action === 'close-dialog') target.closest('dialog')?.close();
+  else if (action === 'clear-filters') { sizeFilter='';priceFilter='';stockFilter=false;collectionFilter='All';history.replaceState(null,'','#/shop');renderShop(); }
   else if (action === 'filter') {
     collectionFilter = categories.includes(target.dataset.category) ? target.dataset.category : 'All';
     const destination = collectionFilter === 'All' ? '#/shop' : '#/shop?category=' + encodeURIComponent(collectionFilter);
@@ -515,7 +520,8 @@ document.addEventListener('click', async (event) => {
   }
   else if (action === 'add') addToCart(target.dataset.id);
   else if (action === 'remove') { const item = cart.find((entry) => keyFor(entry) === target.dataset.key); cart = cart.filter((entry) => keyFor(entry) !== target.dataset.key); persistCart(); renderCart(); announce(`${getProduct(item?.id)?.name || 'Item'} removed from your bag.`); $('.cart-heading h1, .empty-state h1')?.setAttribute('tabindex', '-1'); $('.cart-heading h1, .empty-state h1')?.focus({ preventScroll: true }); }
-  else if (action === 'zoom') { const product = getProduct(target.dataset.id); zoomDialog.innerHTML = `<button class="icon-button dialog-close" data-action="close-dialog" aria-label="Close enlarged image">${icon('close')}</button><img src="${asset(product)}" alt="${escape(product.name)}" />`; openDialog(zoomDialog); }
+  else if (action === 'gallery') { galleryIndex=Number(target.dataset.index); const y=window.scrollY;renderProduct(currentProductId);window.scrollTo(0,y);document.querySelector(`[data-action="gallery"][data-index="${galleryIndex}"]`)?.focus({preventScroll:true}); }
+  else if (action === 'zoom') { const product = getProduct(target.dataset.id); zoomDialog.innerHTML = `<button class="icon-button dialog-close" data-action="close-dialog" aria-label="Close enlarged image">${icon('close')}</button><img src="${escape(product.images?.[galleryIndex] || product.remoteImage || (product.image ? "/assets/"+product.image : "/assets/femmora-logo.png"))}" alt="${escape(product.name)}" />`; openDialog(zoomDialog); }
   else if (action === 'faq-section' && window.location.hash === target.getAttribute('href')) { $(`#faq-${CSS.escape(target.dataset.section)}`)?.scrollIntoView({ block: 'start' }); }
 });
 
@@ -539,6 +545,7 @@ document.addEventListener('submit', (event) => {
 });
 document.addEventListener('input', (event) => { if (event.target.id === 'search-input') updateSearch(event.target.value); });
 document.addEventListener('change', (event) => {
+  if (['filter-size','filter-price','filter-stock'].includes(event.target.id)) { const id=event.target.id; if(id==='filter-size')sizeFilter=event.target.value; if(id==='filter-price')priceFilter=event.target.value; if(id==='filter-stock')stockFilter=event.target.checked; renderShop(); document.getElementById(id)?.focus({preventScroll:true}); return; }
   if (event.target.id === 'sort') { collectionSort = event.target.value; renderShop(); $('#sort').focus({ preventScroll: true }); }
   if (event.target.matches('[data-quantity]')) updateQuantity(event.target.dataset.quantity, event.target.value);
 });
