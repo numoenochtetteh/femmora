@@ -1,6 +1,6 @@
 import { products as demoProducts, sizes as demoSizes, categories as demoCategories } from './catalog.js';
 import config from './shopify-config.js';
-import { createStorefrontClient } from './shopify.js';
+import { createStorefrontClient, reconcileCheckout } from './shopify.js';
 import { adaptProducts, optionsFor, variantFor, checkoutLines } from './shopify-catalog.js';
 const shopify = config.domain && config.publicToken ? createStorefrontClient(config) : null;
 let catalogueError = false;
@@ -39,6 +39,39 @@ const keyFor = (item) => `${item.id}:${item.size}`;
 const maxQuantity = 10;
 let storageAvailable = true;
 let cart = readCart();
+const pendingCheckoutKey = 'femmora-pending-checkout-v1';
+let pendingCheckout = null;
+let checkoutSync = null;
+function loadPendingCheckout() {
+  try { return JSON.parse(localStorage.getItem(pendingCheckoutKey) || 'null'); } catch { return pendingCheckout; }
+}
+function savePendingCheckout(value) {
+  pendingCheckout = value;
+  try { if (value) localStorage.setItem(pendingCheckoutKey,JSON.stringify(value)); else localStorage.removeItem(pendingCheckoutKey); } catch {}
+}
+async function syncCheckout() {
+  if (!shopify || catalogueError) return;
+  if (checkoutSync) return checkoutSync;
+  const pending = loadPendingCheckout();
+  if (!pending) return;
+  checkoutSync = (async () => {
+    const result = await reconcileCheckout(pending,cart,shopify.cartExists);
+    if (loadPendingCheckout()?.id !== pending.id) return;
+    if (result.state === 'closed') {
+      // Re-read latest quantities after network wait (including other tabs).
+      const latest = storageAvailable ? readCart() : cart;
+      const updated = await reconcileCheckout(pending,latest,async()=>false);
+      if (loadPendingCheckout()?.id !== pending.id || updated.state !== 'closed') return;
+      savePendingCheckout(null);
+      cart = updated.items;
+      persistCart();
+      if (route().name === 'cart') renderCart();
+      if (route().name === 'checkout') renderCheckout();
+      announce('Your shopping bag has been updated.');
+    } else if (['expired','invalid'].includes(result.state)) savePendingCheckout(null);
+  })().finally(()=>{checkoutSync=null;});
+  return checkoutSync;
+}
 const favouriteState = readFavourites(() => window.localStorage, products.map((product) => product.id));
 let favourites = favouriteState.ids;
 let favouritesPersistent = favouriteState.persistent;
@@ -564,7 +597,15 @@ document.addEventListener('click', async (event) => {
   else if (action === 'shopify-checkout' && shopify) {
     target.disabled = true;
     target.textContent = 'Preparing checkout…';
-    try { const url = await shopify.checkout(checkoutLines(cart, products)); window.location.assign(url); }
+    try {
+      await syncCheckout();
+      if (!target.isConnected || !cart.length) return;
+      const items = cart.map(item=>({...item}));
+      const checkout = await shopify.createCheckout(checkoutLines(items, products));
+      if (!checkout.id) throw new Error('Missing checkout cart ID');
+      savePendingCheckout({id:checkout.id,at:Date.now(),items});
+      window.location.assign(checkout.url);
+    }
     catch { if (target.isConnected) { target.disabled = false; target.textContent = 'Continue to checkout'; $('#checkout-error').textContent = 'Checkout is unavailable or an item has changed. Review your bag and try again.'; } }
   }
   else if (action === 'add') addToCart(target.dataset.id);
@@ -622,10 +663,11 @@ for (const dialog of document.querySelectorAll('dialog')) {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { closeMenu(); $('#entrance-film')?.pause(); }
-  else attemptHeroPlayback();
+  else { attemptHeroPlayback(); void syncCheckout(); }
 });
 window.addEventListener('pageshow', () => {
   attemptHeroPlayback();
+  void syncCheckout();
   const button = document.querySelector('[data-action="shopify-checkout"]');
   if (button) { button.disabled = false; button.innerHTML = 'Continue to checkout ' + icon('arrow'); }
 });
@@ -640,4 +682,5 @@ window.addEventListener('storage', (event) => {
 });
 window.addEventListener('hashchange', () => { saveScrollPosition(); render(); });
 wideHeroScreen.addEventListener('change', () => { if (route().name === 'home') renderHome(); });
+await syncCheckout();
 render({restoreY:initialScrollPosition});
