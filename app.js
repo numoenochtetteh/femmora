@@ -53,6 +53,10 @@ let currentProductId = null;
 let dialogTrigger = null;
 
 const paths = {
+  truck: '<path d="M2 5h12v12H2zM14 9h4l4 4v4h-8"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/>',
+  ruler: '<path d="m3 16 13-13 5 5L8 21zM7 12l3 3m1-7 3 3m1-7 3 3"/>',
+  exchange: '<path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/>',
+  message: '<path d="M21 11.5a9 9 0 0 1-9 9 9 9 0 0 1-4-.9L3 21l1.4-4.8A9 9 0 1 1 21 11.5Z"/><path d="M8 12h8"/>',
   search: '<circle cx="10.8" cy="10.8" r="7.5"/><path d="m16.3 16.3 5 5"/>',
   bag: '<path d="M5 7h14l1 14H4L5 7Z"/><path d="M8 7V5a4 4 0 0 1 8 0v2"/>',
   heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/>',
@@ -155,7 +159,7 @@ function closeMenu({ restoreFocus = false } = {}) {
 
 function renderFooter() {
   $('#footer').innerHTML = `
-    <div class="customer-care-strip"><a href="#/faq?section=delivery">Delivery information</a><a href="#/faq?section=sizing">Sizing &amp; fit</a><a href="#/faq?section=returns">Returns &amp; exchanges</a><a href="${instagram}" target="_blank" rel="noopener noreferrer">Contact FEMMORA</a></div><div class="footer-content">
+    <div class="customer-care-strip"><a href="#/faq?section=delivery">${icon('truck')} Delivery information</a><a href="#/faq?section=sizing">${icon('ruler')} Sizing &amp; fit</a><a href="#/faq?section=returns">${icon('exchange')} Returns &amp; exchanges</a><a href="${instagram}" target="_blank" rel="noopener noreferrer">${icon('message')} Contact FEMMORA</a></div><div class="footer-content">
       <div class="footer-note"><span class="overline muted">Stay in touch</span><h2>Get new drop updates.</h2><p>New styles, release dates and offers from FEMMORA.</p><button class="text-link footer-signup-button" data-action="notify">Preview drop notifications ↗</button><a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">Follow @femmora_gh ↗</a></div>
       <nav class="footer-links" aria-label="Explore"><span class="overline">Explore</span><a href="#/shop">Shop the collection</a><a href="#/favourites">Your favourites</a><a href="#/promotions">Shop sale</a><a href="#/drops">Coming soon</a><a href="#/reserve">Reserve styles</a><a href="#/faq">FAQ & customer care</a><a href="#/cart">Your bag</a></nav>
       <nav class="footer-links" aria-label="Find us"><span class="overline">Find us</span><a href="${instagram}" target="_blank" rel="noopener noreferrer">Instagram ↗</a><span>Accra, Ghana · GHS ₵</span></nav>
@@ -465,7 +469,7 @@ function render() {
     renderShop();
   }
   else if (current.name === 'promotions') discovery.renderPromotions();
-  else if (current.name === 'drops') discovery.renderDrops();
+  else if (current.name === 'drops') discovery.renderDrops(current.query.get('drop'));
   else if (current.name === 'reserve') discovery.renderReserve(current.query.get('drop'));
   else if (current.name === 'product') renderProduct(current.id);
   else if (current.name === 'cart') renderCart();
