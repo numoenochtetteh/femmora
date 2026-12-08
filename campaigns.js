@@ -10,10 +10,117 @@ export const campaign = {
   preview: true,
 };
 
+// Upcoming styles are preview-only and deliberately excluded from the purchasable catalogue.
+export const upcomingProducts = [
+  {
+    "id": "brown-check-mini",
+    "name": "The Brown Check Mini",
+    "category": "Dresses",
+    "price": 320,
+    "color": "Brown plaid",
+    "description": "A plaid mini with an off-shoulder neckline and button-front detailing.",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/6e4ff2ee861e_image_20261208-102757.png?v=1796726904",
+    "preview": true
+  },
+  {
+    "id": "meadow-bloom-mini",
+    "name": "The Meadow Bloom Mini",
+    "category": "Dresses",
+    "price": 340,
+    "color": "Beige floral",
+    "description": "A delicate floral mini with a smocked bodice and a flared skirt.",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/a06f6b8ca08f_image_20261208-102949.png?v=1796726983",
+    "preview": true
+  },
+  {
+    "id": "dot-affair-top",
+    "name": "The Dot Affair Top",
+    "category": "Tops",
+    "price": 190,
+    "color": "White polka dot",
+    "description": "A playful polka dot top with a flattering wrap silhouette.",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/c66a33f3ee09_image_20261208-103051.png?v=1796727003",
+    "preview": true
+  },
+  {
+    "id": "rosette-day-dress",
+    "name": "The Rosette Day Dress",
+    "category": "Dresses",
+    "price": 360,
+    "color": "Cream floral",
+    "description": "A graceful floral dress with a tie-waist finish.",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/d132e92c579f_image_20261208-103139.png?v=1796727031",
+    "preview": true
+  },
+  {
+    "id": "scarlet-tile-dress",
+    "name": "The Scarlet Tile Dress",
+    "category": "Dresses",
+    "price": 390,
+    "color": "Red print",
+    "description": "A statement printed dress with a defined waist and flared silhouette.",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/447b40d69e2c_image_20261208-103206.png?v=1796727052",
+    "preview": true
+  },
+  {
+    "id": "pink-whisper-dress",
+    "name": "The Pink Whisper Dress",
+    "category": "Dresses",
+    "price": 420,
+    "color": "Pink floral",
+    "description": "A romantic floral dress with a flowing asymmetric hem.",
+    "remoteImage": "https://cdn.shopify.com/s/files/1/0874/8898/7378/files/80b5250bb982_image_20261208-103259.png?v=1796726399",
+    "preview": true
+  }
+];
+
 export const drops = [
-  { id: 'after-hours', number: '01', name: 'After Hours', tagline: 'Leopard prints for your next night out.', description: 'A leopard-print mini dress and a matching cami and trouser set. Choose your style before the release.', releasesAt: '2026-12-18T18:00:00Z', productIds: ['leopard-mini', 'leopard-trouser-set'], closedProductIds: ['leopard-trouser-set'], preview: true },
-  { id: 'cherry-picked', number: '02', name: 'Cherry Picked', tagline: 'Cherry prints and matching sets.', description: 'Two cherry-print sets with camisoles and matching shorts. Browse the collection before it arrives.', releasesAt: '2026-12-25T18:00:00Z', productIds: ['cherry-knit-set', 'cherry-lounge-set'], closedProductIds: [], preview: true },
-  { id: 'off-the-clock', number: '03', name: 'Off the Clock', tagline: 'Graphic tees, denim and printed skirts.', description: 'Casual tee and skirt sets for everyday wear. Choose your size and preview a reservation.', releasesAt: '2027-01-08T18:00:00Z', productIds: ['off-duty-set', 'leopard-skirt-set'], closedProductIds: ['off-duty-set', 'leopard-skirt-set'], preview: true },
+  {
+    "id": "soft-romance",
+    "number": "01",
+    "name": "Soft Romance",
+    "tagline": "Soft silhouettes and timeless feminine details.",
+    "description": "Discover two feminine mini dresses.",
+    "releasesAt": "2026-12-18T18:00:00Z",
+    "productIds": [
+      "brown-check-mini",
+      "meadow-bloom-mini"
+    ],
+    "closedProductIds": [
+      "meadow-bloom-mini"
+    ],
+    "preview": true
+  },
+  {
+    "id": "print-story",
+    "number": "02",
+    "name": "Print Story",
+    "tagline": "Playful prints for effortlessly styled days.",
+    "description": "Discover a polka dot top and a floral day dress.",
+    "releasesAt": "2026-12-25T18:00:00Z",
+    "productIds": [
+      "dot-affair-top",
+      "rosette-day-dress"
+    ],
+    "closedProductIds": [],
+    "preview": true
+  },
+  {
+    "id": "bold-bloom",
+    "number": "03",
+    "name": "Bold Bloom",
+    "tagline": "Statement colours and unforgettable silhouettes.",
+    "description": "Discover two statement printed dresses.",
+    "releasesAt": "2027-01-08T18:00:00Z",
+    "productIds": [
+      "scarlet-tile-dress",
+      "pink-whisper-dress"
+    ],
+    "closedProductIds": [
+      "scarlet-tile-dress"
+    ],
+    "preview": true
+  }
 ];
 
 export function campaignStatus(now = Date.now()) {
