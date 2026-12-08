@@ -33,7 +33,7 @@ const heroMedia = () => wideHeroScreen.matches
   ? { src: '/assets/femmora-wide-film.mp4', poster: '/assets/wide-film-poster.jpg', variant: 'wide' }
   : { src: '/assets/femmora-film.mp4', poster: '/assets/film-poster.jpg', variant: 'phone' };
 const brandMark = (className = '') => `<span class="brandmark ${className}"><img src="/assets/femmora-logo.png" alt="" width="1774" height="887" decoding="async" /></span>`;
-const keyFor = (item) => `${item.id}:${escape(item.size)}`;
+const keyFor = (item) => `${item.id}:${item.size}`;
 const maxQuantity = 10;
 let storageAvailable = true;
 let cart = readCart();
@@ -154,13 +154,13 @@ function closeMenu({ restoreFocus = false } = {}) {
 
 function renderFooter() {
   $('#footer').innerHTML = `
-    <div class="footer-content">
-      <div class="footer-note"><span class="overline muted">Stay in touch</span><h2>Get new drop updates.</h2><p>New styles, release dates and offers from FEMMORA.</p><button class="text-link footer-signup-button" data-action="notify">Preview email signup ↗</button><a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">Follow @femmora_gh ↗</a></div>
+    <div class="customer-care-strip"><a href="#/faq?section=delivery">Delivery information</a><a href="#/faq?section=sizing">Sizing &amp; fit</a><a href="#/faq?section=returns">Returns &amp; exchanges</a><a href="${instagram}" target="_blank" rel="noopener noreferrer">Contact FEMMORA</a></div><div class="footer-content">
+      <div class="footer-note"><span class="overline muted">Stay in touch</span><h2>Get new drop updates.</h2><p>New styles, release dates and offers from FEMMORA.</p><button class="text-link footer-signup-button" data-action="notify">Preview drop notifications ↗</button><a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">Follow @femmora_gh ↗</a></div>
       <nav class="footer-links" aria-label="Explore"><span class="overline">Explore</span><a href="#/shop">Shop the collection</a><a href="#/favourites">Your favourites</a><a href="#/promotions">Shop sale</a><a href="#/drops">Coming soon</a><a href="#/reserve">Reserve styles</a><a href="#/faq">FAQ & customer care</a><a href="#/cart">Your bag</a></nav>
       <nav class="footer-links" aria-label="Find us"><span class="overline">Find us</span><a href="${instagram}" target="_blank" rel="noopener noreferrer">Instagram ↗</a><span>Accra, Ghana · GHS ₵</span></nav>
     </div>
     <div class="footer-brand" aria-hidden="true">${brandMark()}</div>
-    <div class="footer-bottom"><span>© ${new Date().getFullYear()} FEMMORA</span><span>Collection preview · Details and prices to be confirmed.</span></div>`;
+    <div class="footer-bottom"><span>© ${new Date().getFullYear()} FEMMORA</span><span>Client demonstration · No real payments</span></div>`;
 }
 
 function renderHome() {
@@ -286,7 +286,7 @@ function toggleFavourite(id) {
 function openFavouriteOptions(id) {
   const product = getProduct(id);
   if (!product) return;
-  favouritesDialog.innerHTML = `<button type="button" class="icon-button dialog-close" data-action="close-dialog" aria-label="Close size selection">${icon('close')}</button><div class="favourite-dialog-product"><img src="${asset(product)}" alt="${escape(product.name)}" width="100" height="125" /><div><p class="overline">From your favourites</p><h2 id="favourites-dialog-title">${escape(product.name)}</h2><p>${discovery.priceMarkup(product)}</p></div></div><form data-favourite-form data-id="${id}"><label for="favourite-size">Choose your size</label><select id="favourite-size" name="size" required><option value="" selected disabled>Select a size</option>${productSizes(product).map((size) => `<option value="${escape(size)}">${escape(size)}</option>`).join('')}</select><label for="favourite-quantity">Quantity</label><input id="favourite-quantity" type="number" name="quantity" min="1" max="${maxQuantity}" step="1" value="1" required /><p class="favourite-form-error" role="alert"></p><button type="submit" class="btn btn-dark btn-full">Add to bag ${icon('bag')}</button><p class="favourite-size-note">Sample sizes · Final availability will be confirmed before launch.</p></form>`;
+  favouritesDialog.innerHTML = `<button type="button" class="icon-button dialog-close" data-action="close-dialog" aria-label="Close size selection">${icon('close')}</button><div class="favourite-dialog-product"><img src="${asset(product)}" alt="${escape(product.name)}" width="100" height="125" /><div><p class="overline">Choose your options</p><h2 id="favourites-dialog-title">${escape(product.name)}</h2><p>${discovery.priceMarkup(product)}</p></div></div><form data-favourite-form data-id="${id}"><label for="favourite-size">Choose your size</label><select id="favourite-size" name="size" required><option value="" selected disabled>Select a size</option>${productSizes(product).map((size) => `<option value="${escape(size)}">${escape(size)}</option>`).join('')}</select><label for="favourite-quantity">Quantity</label><input id="favourite-quantity" type="number" name="quantity" min="1" max="${maxQuantity}" step="1" value="1" required /><p class="favourite-form-error" role="alert"></p><button type="submit" class="btn btn-dark btn-full">Add to bag ${icon('bag')}</button><p class="favourite-size-note">Choose an available size before adding to your bag.</p></form>`;
   openDialog(favouritesDialog);
   $('#favourite-size').focus();
 }
