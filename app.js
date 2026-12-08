@@ -327,7 +327,7 @@ function renderProduct(id) {
     <div class="breadcrumbs"><a href="#/shop">Collection</a><span>/</span><span>${escape(product.name)}</span></div>
     <div class="product-layout">
       <div class="product-gallery"><button class="product-main-image" data-action="zoom" data-id="${id}" aria-label="Enlarge ${escape(product.name)} image"><img src="${escape(gallery[galleryIndex])}" alt="${escape(product.name)}" width="800" height="1000" fetchpriority="high" /><span class="zoom-hint">${icon('zoom')}</span></button><p class="gallery-caption">${escape(product.name)}${product.color?" · "+escape(product.color):""}</p>${gallery.length>1?`<div class="gallery-thumbs">${gallery.map((url,i)=>`<button data-action="gallery" data-index="${i}" aria-label="View image ${i+1}" aria-pressed="${i===galleryIndex}"><img src="${escape(url)}" alt="" width="64" height="80" loading="lazy"></button>`).join("")}</div>`:""}</div>
-      <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${shopify && selectedSize ? money(variantFor(product,selectedSize).price) : discovery.priceMarkup(product)}</p><p class="product-description">${escape(product.description)}</p>${product.color?`<p class="color-line">Colour <span>${escape(product.color)}</span></p>`:""}
+      <div class="product-info"><p class="overline">FEMMORA / ${escape(product.category)}</p><h1 class="product-title">${escape(product.name)}</h1><p class="product-price">${discovery.priceMarkup(product, selectedSize)}</p><p class="product-description">${escape(product.description)}</p>${product.color?`<p class="color-line">Colour <span>${escape(product.color)}</span></p>`:""}
         <div class="size-label"><span>Size — <span id="chosen-size">${escape(selectedSize)}</span></span><a href="#/faq?section=sizing">Size help</a></div>
         <div class="sizes" role="group" aria-label="Choose a size">${productSizes(product).map((size) => `<button class="size-button ${size === selectedSize ? 'active' : ''}" data-action="size" data-size="${escape(size)}" aria-pressed="${size === selectedSize}">${escape(size)}</button>`).join('')}</div>
         <span class="quantity-label">Quantity</span><div id="product-quantity-control">${quantityControl(productQuantity, 'product')}</div>
@@ -510,7 +510,7 @@ document.addEventListener('click', async (event) => {
     [...document.querySelectorAll('[data-action="filter"]')].find((button) => button.dataset.category === collectionFilter)?.focus({ preventScroll: true });
     announce(`Showing ${collectionFilter.toLowerCase()} products.`);
   }
-  else if (action === 'size') { selectedSize = target.dataset.size; document.querySelectorAll('[data-action="size"]').forEach((button) => { const active = button.dataset.size === selectedSize; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); }); $('#chosen-size').textContent = selectedSize; if (shopify) $('.product-price').textContent = money(variantFor(getProduct(currentProductId), selectedSize).price); }
+  else if (action === 'size') { selectedSize = target.dataset.size; document.querySelectorAll('[data-action="size"]').forEach((button) => { const active = button.dataset.size === selectedSize; button.classList.toggle('active', active); button.setAttribute('aria-pressed', String(active)); }); $('#chosen-size').textContent = selectedSize; if (shopify) $('.product-price').innerHTML = discovery.priceMarkup(getProduct(currentProductId), selectedSize); }
   else if (action === 'quantity') { const context = target.dataset.context; const current = context === 'product' ? productQuantity : cart.find((item) => keyFor(item) === context)?.quantity; updateQuantity(context, current + Number(target.dataset.delta), target.dataset.delta); }
   else if (action === 'shopify-checkout' && shopify) {
     target.disabled = true;
@@ -545,6 +545,7 @@ document.addEventListener('submit', (event) => {
 });
 document.addEventListener('input', (event) => { if (event.target.id === 'search-input') updateSearch(event.target.value); });
 document.addEventListener('change', (event) => {
+  if (event.target.id === 'favourite-size') { const form=event.target.closest('[data-favourite-form]'); const product=getProduct(form?.dataset.id); const price=$('.favourite-dialog-product p:last-child',favouritesDialog); if(product && price) price.innerHTML=discovery.priceMarkup(product,event.target.value); return; }
   if (['filter-size','filter-price','filter-stock'].includes(event.target.id)) { const id=event.target.id; if(id==='filter-size')sizeFilter=event.target.value; if(id==='filter-price')priceFilter=event.target.value; if(id==='filter-stock')stockFilter=event.target.checked; renderShop(); document.getElementById(id)?.focus({preventScroll:true}); return; }
   if (event.target.id === 'sort') { collectionSort = event.target.value; renderShop(); $('#sort').focus({ preventScroll: true }); }
   if (event.target.matches('[data-quantity]')) updateQuantity(event.target.dataset.quantity, event.target.value);
