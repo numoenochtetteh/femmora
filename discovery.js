@@ -85,8 +85,8 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
   }
 
   function featuredSection() {
-    const selected = live ? products.slice(0,4) : ['blue-stripe-shirt', 'gingham-shorts', 'everyday-tank', 'gingham-coord'].map(getProduct);
-    return '<section class="home-products" aria-labelledby="home-products-heading"><div class="home-section-heading"><div><p class="overline">Find your next favourite</p><h2 id="home-products-heading">The collection.</h2></div><a class="text-link" href="#/shop">View all ' + products.length + ' styles ' + icon('arrowup') + '</a></div><div class="product-grid home-product-grid">' + selected.map((product) => productCard(product)).join('') + '</div><p class="home-products-note">Choose a style to see the details and available size options.</p></section>';
+    const selected = live ? [...products].sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).slice(0,8) : ['blue-stripe-shirt', 'gingham-shorts', 'everyday-tank', 'gingham-coord'].map(getProduct);
+    return '<section class="home-products" aria-labelledby="home-products-heading"><div class="home-section-heading"><div><p class="overline">Find your next favourite</p><h2 id="home-products-heading">New arrivals.</h2></div><a class="text-link" href="#/shop">View all ' + products.length + ' styles ' + icon('arrowup') + '</a></div><div class="product-grid home-product-grid">' + selected.map((product) => productCard(product)).join('') + '</div><p class="home-products-note">Choose a style to see the details and available size options.</p></section>';
   }
 
   function dropCarousel(id) {
@@ -140,13 +140,14 @@ export function createDiscovery({ $, main, icon, money, escape, asset, getProduc
 
   function homeSections() {
     return '<div class="home-discovery" id="home-discovery">' + categorySection() + featuredSection() +
-      '<div class="home-offer-wrap">' + offerFeature() + '</div><section class="drops-section home-drops" aria-labelledby="home-drops-heading"><div class="home-section-heading"><div><p class="overline">The next collections</p><h2 id="home-drops-heading">Coming soon.</h2></div><a class="text-link" href="#/drops">View upcoming drops ' + icon('arrowup') + '</a></div>' + previewNotice +
+      (live ? '' : '<div class="home-offer-wrap">' + offerFeature() + '</div>') + '<section class="drops-section home-drops" aria-labelledby="home-drops-heading"><div class="home-section-heading"><div><p class="overline">The next collections</p><h2 id="home-drops-heading">Coming soon.</h2></div><a class="text-link" href="#/drops">View upcoming drops ' + icon('arrowup') + '</a></div>' + previewNotice +
       dropCarousel('home-drop-track') + '</section>' +
       '<section class="reserve-feature" aria-labelledby="reserve-feature-heading"><span class="reserve-feature-number" aria-hidden="true">01 / 02 / 03</span><p class="overline">Before the drop</p><h2 id="reserve-feature-heading">Reserve your favourites<br>before they drop.</h2><p>Browse upcoming styles and choose your size before the release.</p><a href="#/reserve" class="btn btn-dark">Browse upcoming styles ' + icon('arrow') + '</a><small>Preview reservations only. No stock is held or payment taken.</small></section>' +
       signupSection() + '</div>';
   }
 
   function renderPromotions() {
+    if (live) { const sale=products.filter(p=>p.onSale); main.innerHTML='<div class="page-shell collection-page"><div class="section-heading"><h1>Sale</h1><a class="text-link" href="#/shop">Shop all</a></div>'+ (sale.length?'<div class="product-grid">'+sale.map(productCard).join('')+'</div>':'<div class="empty-state"><h2>No active sale styles</h2><p>Explore the collection while we prepare our next offer.</p><a class="btn btn-dark" href="#/shop">Shop the collection</a></div>')+'</div>';return; }
     const selected = live ? [] : campaign.productIds.map(getProduct);
     main.innerHTML = '<div class="discovery-page"><div class="discovery-breadcrumb"><a href="#/">Home</a><span>/</span><span>Sale</span></div>' +
       offerFeature(true) + '<section class="offer-pieces"><div class="discovery-heading"><div><p class="overline">Selected styles</p><h2>' + (campaignStatus() === 'ended' ? 'Browse these styles.' : 'Shop the sale.') + '</h2></div><span>' + selected.length + ' styles</span></div>' +
