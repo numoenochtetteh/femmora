@@ -11,6 +11,7 @@ if (shopify) {
 }
 const categories = shopify ? ['All', ...new Set([...demoCategories.slice(1), ...products.map(p=>p.category)])] : demoCategories;
 const sizes = shopify ? [...new Set(products.flatMap(optionsFor))] : demoSizes;
+const reservationSizes = demoSizes;
 const productSizes = p => shopify ? optionsFor(p) : sizes;
 const bagStorageKey = shopify ? 'femmora-shopify-bag-v1' : 'femmora-bag-v1';
 import { campaign, campaignStatus, countdownParts, offerFor, priceFor } from './campaigns.js';
@@ -73,7 +74,7 @@ const paths = {
 };
 const icon = (name) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || ''}</svg>`;
 const announce = (message) => { $('#announcer').textContent = message; };
-const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProduct: id => getProduct(id) || demoProducts.find(p=>p.id===id), products, sizes, productCard, favouriteButton, openDialog, announce, live: Boolean(shopify), onPricingChange: () => { if (!document.hidden) render({keepPosition:true}); } });
+const discovery = createDiscovery({ $, main, icon, money, escape, asset, getProduct: id => getProduct(id) || demoProducts.find(p=>p.id===id), products, sizes: reservationSizes, productCard, favouriteButton, openDialog, announce, live: Boolean(shopify), onPricingChange: () => { if (!document.hidden) render({keepPosition:true}); } });
 
 function readCart() {
   try {
@@ -161,7 +162,7 @@ function renderFooter() {
   $('#footer').innerHTML = `
     <div class="customer-care-strip"><a href="#/faq?section=delivery">${icon('truck')} Delivery information</a><a href="#/faq?section=sizing">${icon('ruler')} Sizing &amp; fit</a><a href="#/faq?section=returns">${icon('exchange')} Returns &amp; exchanges</a><a href="${instagram}" target="_blank" rel="noopener noreferrer">${icon('message')} Contact FEMMORA</a></div><div class="footer-content">
       <div class="footer-note"><span class="overline muted">Stay in touch</span><h2>Get new drop updates.</h2><p>New styles, release dates and offers from FEMMORA.</p><button class="text-link footer-signup-button" data-action="notify">Preview drop notifications ↗</button><a class="text-link" href="${instagram}" target="_blank" rel="noopener noreferrer">Follow @femmora_gh ↗</a></div>
-      <nav class="footer-links" aria-label="Explore"><span class="overline">Explore</span><a href="#/shop">Shop the collection</a><a href="#/favourites">Your favourites</a><a href="#/promotions">Shop sale</a><a href="#/drops">Coming soon</a><a href="#/reserve">Reserve styles</a><a href="#/faq">FAQ & customer care</a><a href="#/cart">Your bag</a></nav>
+      <nav class="footer-links" aria-label="Explore"><span class="overline">Explore</span><a href="#/shop">Shop the collection</a><a href="#/favourites">Your favourites</a><a href="#/promotions">Shop sale</a><a href="#/drops">Coming soon</a><a href="#/drops">Reserve styles</a><a href="#/faq">FAQ & customer care</a><a href="#/cart">Your bag</a></nav>
       <nav class="footer-links" aria-label="Find us"><span class="overline">Find us</span><a class="footer-social-link" href="${instagram}" target="_blank" rel="noopener noreferrer" aria-label="FEMMORA on Instagram (opens in a new tab)"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram ↗</span></a><a class="footer-social-link" href="https://www.tiktok.com/@femmora.woman" target="_blank" rel="noopener noreferrer" aria-label="FEMMORA on TikTok (opens in a new tab)"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 1 1-2.89-2.89c.3 0 .59.05.86.13V9.39a6.34 6.34 0 1 0 5.48 6.28V8.74a8.16 8.16 0 0 0 4.77 1.53V6.81c-.34 0-.67-.04-1-.12Z"/></svg><span>TikTok ↗</span></a><span>Accra, Ghana · GHS ₵</span></nav>
     </div>
     <div class="footer-brand" aria-hidden="true">${brandMark()}</div>
@@ -346,7 +347,9 @@ function renderProduct(id) {
 }
 
 function openDialog(dialog) {
-  dialogTrigger = document.activeElement;
+  const active = document.activeElement;
+  for (const other of document.querySelectorAll('dialog[open]')) if (other !== dialog) other.close();
+  dialogTrigger = active;
   if (!dialog.open) dialog.showModal();
 }
 
@@ -438,7 +441,7 @@ function renderFAQ(section) {
   main.innerHTML = `<div class="page-shell faq-page"><p class="overline muted">Customer care</p><h1 class="faq-title">FAQ & customer care.</h1><div class="faq-layout"><nav class="faq-index" aria-label="Customer care sections">${[['orders', 'Orders'], ['releases', 'Offers & drops'], ['reservations', 'Reservations'], ['delivery', 'Delivery'], ['sizing', 'Sizing & fit'], ['returns', 'Returns & exchanges'], ['care', 'Caring for your pieces'], ['contact', 'Get in touch']].map(([id, name]) => `<a href="#/faq?section=${id}" data-action="faq-section" data-section="${id}">${name}</a>`).join('')}</nav><div class="faq-copy">
     <section id="faq-orders"><h2>Orders</h2><h3>How do I shop FEMMORA?</h3><p>Explore the collection, choose your size and add your favourites to your bag. You can change quantities or remove pieces in your bag before checking out.</p><h3>Is online checkout open?</h3><p>The demonstration checkout is available. Use the test gateway; no real payment is taken. Product names, prices and sizes are provisional until approved by FEMMORA.</p></section>
     <section id="faq-releases"><h2>Offers & new drops</h2><h3>How does the countdown work?</h3><p>Selected Styles Sale has one fixed sample end date. Actual sale prices will be displayed when FEMMORA approves and configures discounts in Shopify. Example offers are not redeemable.</p><h3>Can I get notified about a drop?</h3><p>Explore Upcoming Drops and select Notify me to preview the email signup. No email address is stored, no subscription is created and no messages are sent in this demo. Follow @femmora_gh for current updates.</p><a href="#/drops" class="text-link">View upcoming collections</a></section>
-    <section id="faq-reservations"><h2>Reservations</h2><h3>Can I reserve a piece before release?</h3><p>The Reservations page lets you browse example upcoming edits, choose a size and quantity, and save a reservation preview. It does not submit a reservation, hold stock or take payment. Release dates, sizes, availability and reservation terms will be confirmed before real requests open.</p><h3>Where is my preview saved?</h3><p>Your chosen piece, size and quantity are saved on this device when browser storage is available. Your name and email address are not saved or sent. You can remove saved previews from the Reservations page.</p><a href="#/reserve" class="text-link">Browse upcoming styles</a></section>
+    <section id="faq-reservations"><h2>Reservations</h2><h3>Can I reserve a piece before release?</h3><p>The Coming Soon page lets you browse example upcoming edits, choose a size and quantity, and save a reservation preview. It does not submit a reservation, hold stock or take payment. Release dates, sizes, availability and reservation terms will be confirmed before real requests open.</p><h3>Where is my preview saved?</h3><p>Your chosen piece, size and quantity are saved on this device when browser storage is available. Your name and email address are not saved or sent. You can remove saved previews from the Coming Soon page.</p><a href="#/drops" class="text-link">Browse upcoming styles</a></section>
     <section id="faq-delivery"><h2>Delivery</h2><h3>Where does FEMMORA deliver?</h3><p>Delivery areas, charges and estimated timeframes will be published here before the online store opens for orders.</p><h3>Will I see delivery costs before paying?</h3><p>The final checkout will show the applicable delivery charge and your complete order total before payment.</p></section>
     <section id="faq-sizing"><h2>Sizing & fit</h2><h3>Which size should I choose?</h3><p>Fit can vary from piece to piece. Check each product’s details and contact FEMMORA for current measurements or help choosing your size.</p><p>Sizes shown in this preview are examples. Confirmed measurements and availability will be added before launch.</p></section>
     <section id="faq-returns"><h2>Returns & exchanges</h2><h3>What is the returns policy?</h3><p>FEMMORA’s final returns and exchanges policy will be published here before online checkout opens. Please review it before placing an order.</p></section>
@@ -511,10 +514,27 @@ document.addEventListener('click', async (event) => {
   const navigationLink = event.target.closest('a[href^="#/"]');
   if (navigationLink) {
     closeDialogs();
-    if (navigationLink.getAttribute('href') === window.location.hash) closeMenu();
+    const destination = navigationLink.getAttribute('href');
+    if (destination === '#/' && route().name === 'home' && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
+      event.preventDefault();
+      closeMenu();
+      window.scrollTo({top:0,behavior:'instant'});
+      saveScrollPosition();
+      updateHeaderAppearance();
+      return;
+    }
+    if (destination === window.location.hash) {
+      closeMenu();
+      if (!navigationLink.dataset.action) {
+        event.preventDefault();
+        window.scrollTo({top:0,behavior:'instant'});
+        updateHeaderAppearance();
+        return;
+      }
+    }
   }
   const target = event.target.closest('[data-action]');
-  if (!target) return;
+  if (!target || target.disabled) return;
   const action = target.dataset.action;
   if (discovery.handleClick(action, target)) return;
   if (action === 'menu') { menuOpen = !menuOpen; renderHeader(); updateHeaderAppearance(); $('.mobile-menu-toggle')?.focus({ preventScroll: true }); }
@@ -529,11 +549,12 @@ document.addEventListener('click', async (event) => {
     openSearch();
   }
   else if (action === 'close-dialog') target.closest('dialog')?.close();
-  else if (action === 'clear-filters') { sizeFilter='';priceFilter='';stockFilter=false;collectionFilter='All';history.replaceState(null,'','#/shop');renderShop(); }
+  else if (action === 'clear-filters') { sizeFilter='';priceFilter='';stockFilter=false;collectionFilter='All';history.replaceState(null,'','#/shop');renderedScrollKey=scrollKey();renderShop();document.querySelector('[data-action="clear-filters"]')?.focus({preventScroll:true}); }
   else if (action === 'filter') {
     collectionFilter = categories.includes(target.dataset.category) ? target.dataset.category : 'All';
     const destination = collectionFilter === 'All' ? '#/shop' : '#/shop?category=' + encodeURIComponent(collectionFilter);
     history.replaceState(null, '', destination);
+    renderedScrollKey = scrollKey();
     renderShop();
     [...document.querySelectorAll('[data-action="filter"]')].find((button) => button.dataset.category === collectionFilter)?.focus({ preventScroll: true });
     announce(`Showing ${collectionFilter.toLowerCase()} products.`);
@@ -579,7 +600,7 @@ document.addEventListener('change', (event) => {
   if (event.target.matches('[data-quantity]')) updateQuantity(event.target.dataset.quantity, event.target.value);
 });
 document.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter' && event.target.id === 'search-input') { const query = event.target.value.trim(); searchDialog.close(); window.location.hash = `/search?q=${encodeURIComponent(query)}`; }
+  if (event.key === 'Enter' && event.target.id === 'search-input') { const query = event.target.value.trim(); searchDialog.close(); const destination = `#/search?q=${encodeURIComponent(query)}`; if (window.location.hash === destination) { renderSearch(query); window.scrollTo({top:0,behavior:'instant'}); } else window.location.hash = destination; }
   if (event.key === 'Escape' && menuOpen) closeMenu({ restoreFocus: true });
 });
 document.addEventListener('focusin', (event) => {
